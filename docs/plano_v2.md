@@ -35,6 +35,7 @@ pausa) e **8,9** ocorrências (5,1 + 3,8).
 |---|---|
 | `n_golpes`, `n_fintas` | detalhamento do ataque (`n_ataque` = soma) |
 | `n_jab`, `n_direto`, `n_cruzado_frente`, `n_cruzado_tras`, `n_gancho_frente`, `n_gancho_tras` (+ totais `n_cruzado`, `n_gancho`) e `n_golpe_sem_tipo` | **tipo de golpe**: jab = reto da mão da frente; direto = reto da mão de trás; cruzado = arco horizontal (hook); gancho = de baixo para cima (uppercut). Mão da frente/de trás pela guarda do atleta. `n_golpes` = soma dos tipos + sem tipo |
+| `n_acertos_cabeca`, `n_acertos_torax` (+ total `n_acertos`), `n_golpes_bloqueados`, `n_golpes_errados`, `n_golpe_sem_desfecho`, `pct_acerto` | **desfecho do golpe** (critério de pontuação: golpe limpo, sem bloqueio, em alvo válido). `pct_acerto` = acertos ÷ golpes com desfecho. Por regras, sem gabarito (`src/acertos.py`, P15); só ~1/3 dos golpes recebe desfecho, então as contagens são "acertos visíveis" |
 | `n_bloqueios`, `n_esquivas`, `n_guarda` | detalhamento da defesa (`n_defesa` = soma) |
 | `t_desl_esq`, `t_desl_dir` | tempo em deslocamento lateral para a esquerda/direita **do atleta** |
 | `t_desl_frente`, `t_desl_tras` | tempo avançando / recuando em relação ao oponente |
@@ -221,7 +222,7 @@ O caminho crítico é **E0 → E1 → E3 → E5**. A E2 corre em paralelo desde 
 | **E5 — Estados por regras** | ✅ *Pronta (`src/estados.py`): gera pré-anotação no formato do modo juiz. Nas 2 lutas do Pan 2023 da base, médias batem e o erro por linha fica abaixo de chutar a média em desl., defesa e pausa (pausa ±15 s, defesa ±6 s); n_ataque pior (contador, P1).* 4 estados calibrados na base A → planilha v2.0 automática | Erro por estado × base A em lutas de teste |
 | **E6 — Modelo temporal** | 🔶 *Tipo de golpe por regras pronto (`src/golpes.py`) + revisão rápida por golpe (`/golpes`) para o gabarito.* TCN/LSTM sobre pose para ataque/defesa e suas subcategorias: **tipo de golpe** — jab, direto, cruzado, gancho × mão (golpes revisados + E), golpe × finta (C + E), bloqueio × esquiva × guarda (C + D) | Supera as regras na anotação C e nos golpes revisados |
 | **E7 — Perfil + relatório** | Métricas da §5, percentis, relatório pelo Claude, tela de perfil na web | Perfil gerado para todos os atletas da base B |
-| **E8 — Futuro** | Golpe que acerta/erra e alvo cabeça/corpo (F), on-device (ESP32-S3). *O tipo de golpe saiu daqui e entrou na E6 (2026-11-05).* | — |
+| **E8 — Futuro** | 🔶 *Golpe que acertou e alvo cabeça × tórax por regras (`src/acertos.py`, 2026-11-15), sem gabarito (P15); modelo com o dataset F fica para depois.* On-device (ESP32-S3). *O tipo de golpe saiu daqui e entrou na E6 (2026-11-05).* | Desfecho conferido em golpes sorteados (P15) |
 
 **O que já existe e é reaproveitado:** pose + tracking (Fase 0), contador de golpes por regras
 (Fase 1 → vira a base de `n_ataque`), gating contra juiz/plateia (que a identidade por cor
