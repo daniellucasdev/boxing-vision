@@ -211,15 +211,24 @@ def tipo_golpe(traj: str | None, braco: str, guarda: str | None) -> dict:
     return {"golpe": traj, "mao": mao}
 
 
-def classificar(out_dir) -> list[dict]:
-    """Golpes do eventos.json com tipo, mão e as medidas usadas."""
+def perto_de_corte(cortes: np.ndarray, frame: int, janela: int) -> bool:
+    """Há corte de câmera (quadros 1-based da lista do pipeline) a até `janela` quadros?"""
+    return bool(len(cortes)) and bool(np.any(np.abs(cortes - int(frame)) <= janela))
+
+
+def carregar(out_dir) -> tuple[np.ndarray, float, list[dict], np.ndarray]:
+    """(kps, fps, eventos, cortes) da saída do pipeline."""
     out_dir = Path(out_dir)
     z = np.load(out_dir / "serie.npz")
     if "kps" not in z:
         raise SystemExit(f"{out_dir}/serie.npz não tem keypoints: rode o pipeline de novo (features.py --save)")
-    kps, fps = z["kps"], float(z["fps"])
     ev = json.loads((out_dir / "eventos.json").read_text())
-    eventos, cortes = ev["eventos"], np.array(ev.get("cortes", []), dtype=int)
+    return z["kps"], float(z["fps"]), ev["eventos"], np.array(ev.get("cortes", []), dtype=int)
+
+
+def classificar(out_dir) -> list[dict]:
+    """Golpes do eventos.json com tipo, mão e as medidas usadas."""
+    kps, fps, eventos, cortes = carregar(out_dir)
     janela = max(2, round(JANELA_S * fps))
     g = guardas(kps, fps)
     out = []
@@ -227,12 +236,12 @@ def classificar(out_dir) -> list[dict]:
         k, f = CORES.index(e["boxer"]), int(e["frame"]) - 1
         if not 0 <= f < len(kps):
             continue
-        perto_de_corte = bool(len(cortes)) and bool(np.any(np.abs(cortes - int(e["frame"])) <= janela))
-        m = None if perto_de_corte else medidas(kps, k, f, e["braco"], fps)
+        corte = perto_de_corte(cortes, e["frame"], janela)
+        m = None if corte else medidas(kps, k, f, e["braco"], fps)
         traj = trajetoria(m)
         out.append({"frame": int(e["frame"]), "boxer": e["boxer"], "braco": e["braco"],
                     "guarda": g[k][f], "trajetoria": traj, **tipo_golpe(traj, e["braco"], g[k][f]),
-                    "corte": perto_de_corte, "medidas": m})
+                    "corte": corte, "medidas": m})
     return out
 
 
