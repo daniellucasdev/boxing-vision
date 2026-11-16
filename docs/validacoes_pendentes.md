@@ -1,13 +1,13 @@
 # Formulário de validações pendentes
 
-O que ainda **não foi testado ou confirmado** no Boxing Vision. Ficou combinado deixar as
+O que ainda **não foi testado ou confirmado** no Frami 2.0. Ficou combinado deixar as
 validações finas para o final do projeto; este formulário guarda tudo num lugar só para não se
 perder.
 
 **Como preencher:** ao fazer um teste, marque o item no painel abaixo e preencha o bloco dele
 (resultado, data, quem, observações). Se falhar, descreva o que aconteceu em *Observações*.
 
-Atualizado em: 2026-10-30
+Atualizado em: 2026-11-15
 
 ---
 
@@ -53,6 +53,7 @@ Atualizado em: 2026-10-30
 - [ ] P12 — Início dos rounds automático (cronômetro do placar)
 - [ ] P13 — Revisão dos golpes: tipo (jab, direto, cruzado, gancho) e precisão do detector
 - [ ] P14 — Mão do golpe e guarda (troca esquerda/direita do YOLO)
+- [ ] P15 — Golpe que acertou e alvo (cabeça × tórax, bloqueado, errou)
 
 **6. Ambiente**
 - [ ] A1 — Python ≥ 3.10 e novo ambiente virtual
@@ -339,6 +340,22 @@ Testado até aqui: só **Google Chrome**, em telas de 1440 e 500 px, com o víde
 - **Como:** na revisão (P13), anotar à parte os golpes em que o quadro destaca o braço errado; e
   conferir a guarda de pelo menos 1 atleta canhoto.
 - **Resultado:** acerto da mão ______% · braço trocado em ______% dos golpes
+
+### P15 — Golpe que acertou e alvo (cabeça × tórax, bloqueado, errou)
+- **Situação:** o desfecho de cada golpe sai por regras sobre a pose (`src/acertos.py`), **sem
+  gabarito**: a base MHdS não registra acertos e, por decisão (2026-11-15), não há tela de revisão
+  nem teclas no modo juiz. Conferência só visual e informal (~6 golpes por desfecho por luta,
+  `docs/decisoes.md`): cabeça e bloqueado plausíveis na maioria; tórax ~4 de 6 (os outros, troca
+  de identidade com árbitro/técnico); "errou" dominado por falsos golpes do detector (P1). Só ~1/4
+  dos golpes recebe desfecho (o resto: longe, de costas, colados, corte, pose, sem reação da cabeça).
+- **Como:** sortear ~30 golpes **com desfecho** por luta (`outputs/lutas/<luta>/acertos.json`,
+  tempo = (frame − 1) ÷ fps) e ver cada um no vídeo, quadro a quadro em volta do contato
+  (`frame_contato`). Anotar o desfecho real: cabeça, tórax, bloqueado, errou, não é golpe, não dá
+  para ver. Se valer a pena, a revisão pode virar uma tecla extra na página `/golpes`.
+- **Usa para:** acerto por desfecho (matriz de confusão), calibrar `RAIO_CABECA`, `REACAO_MIN`,
+  `BLOQUEIO_DIST`, `COLADOS_MAX` e `ALCANCE_MAX`, e dizer se a % de acerto serve para o perfil (E7).
+- **Resultado:** golpes conferidos ______ · desfecho certo ______% · cabeça certa ______% ·
+  tórax certo ______% · data: ______
 
 ---
 
