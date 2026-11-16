@@ -133,15 +133,10 @@ function cardVideo(v) {
   return `<div class="card ${C.video === v.nome ? 'selecionado' : ''}" tabindex="0" data-video="${esc(v.nome)}">
     <div class="card-thumb">
       ${v.toca_no_navegador
-        ? `<video data-thumb src="${esc(v.url)}" preload="metadata" muted playsinline></video>`
+        ? `<img data-thumb src="/media/thumb/${esc(encodeURI(v.nome))}" alt="" loading="lazy">`
         : '<span class="card-selo alerta">formato não toca no navegador</span><div class="sem-video">⚠</div>'}
       <div class="card-titulo">${esc(v.nome)}<small>${v.mb} MB · ${esc(v.codec)}</small></div>
     </div></div>`;
-}
-
-function miniaturas(raiz) {
-  $$('video[data-thumb]', raiz).forEach(v => v.addEventListener('loadedmetadata',
-    () => { v.currentTime = Math.min(20, v.duration * 0.3); }, { once: true }));
 }
 
 async function renderVideos() {
@@ -149,7 +144,6 @@ async function renderVideos() {
   const trilho = $('#trilhoVideos');
   trilho.innerHTML = videos.map(cardVideo).join('') +
     `<div class="card card-novo" tabindex="0" id="cardEnviar"><div><div class="mais">+</div>Enviar luta</div></div>`;
-  miniaturas(trilho);
   $$('[data-video]', trilho).forEach(c => {
     const escolher = () => {
       C.video = c.dataset.video;
@@ -189,14 +183,13 @@ async function renderAnotacoesSalvas() {
   trilho.innerHTML = lista.map(a => `
     <a class="card" href="/juiz?id=${a.id}">
       <div class="card-thumb">
-        <video data-thumb src="/media/data/${encodeURI(a.video)}" preload="metadata" muted playsinline></video>
+        <img data-thumb src="/media/thumb/${esc(encodeURI(a.video))}" alt="" loading="lazy">
         ${a.aberto ? '' : '<span class="card-selo">Concluído</span>'}
         <button class="card-acao" data-apagar="${a.id}" title="Apagar anotação">✕</button>
         <div class="card-titulo">${esc(a.meta.atleta || 'Sem nome')} · R${esc(a.meta.round || '?')}
           <small>${a.meta.oponente ? 'vs ' + esc(a.meta.oponente) + ' · ' : ''}${esc(a.meta.competicao || a.video)} · ${a.n_marcas} marcas</small></div>
         <div class="card-progresso"><div style="width:${Math.min(100, a.t_total / DURACAO_ROUND * 100)}%"></div></div>
       </div></a>`).join('');
-  miniaturas(trilho);
   $$('[data-apagar]', trilho).forEach(b => b.onclick = async (e) => {
     e.preventDefault(); e.stopPropagation();
     if (!confirm('Apagar esta anotação? Não dá para desfazer.')) return;

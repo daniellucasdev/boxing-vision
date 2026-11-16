@@ -42,7 +42,7 @@
       {% for a in anotacoes %}
       <a class="card" href="/juiz?id={{ a.id }}">
         <div class="card-thumb">
-          <video data-thumb src="/media/data/{{ a.video }}" preload="metadata" muted playsinline></video>
+          <img data-thumb src="/media/thumb/{{ a.video }}" alt="" loading="lazy">
           {% if not a.aberto %}<span class="card-selo">Concluído</span>{% endif %}
           <div class="card-titulo">{{ a.meta.atleta or 'Sem nome' }} · R{{ a.meta.round or '?' }}
             <small>{% if a.meta.oponente %}vs {{ a.meta.oponente }} · {% endif %}{{ a.meta.competicao or a.video }}</small></div>
@@ -61,7 +61,7 @@
       <a class="card" href="/juiz?video={{ v.nome | urlencode }}">
         <div class="card-thumb">
           {% if v.toca_no_navegador %}
-          <video data-thumb src="{{ v.url }}" preload="metadata" muted playsinline></video>
+          <img data-thumb src="/media/thumb/{{ v.nome }}" alt="" loading="lazy">
           {% else %}<span class="card-selo alerta">formato não toca no navegador</span>{% endif %}
           <div class="card-titulo">{{ v.nome }}<small>{{ v.mb }} MB · {{ v.codec }}</small></div>
         </div>
@@ -166,9 +166,6 @@
 
 {% block scripts %}
 <script>
-// miniaturas: pula para ~30% do vídeo (no máx. 20 s) para não mostrar o quadro preto inicial
-document.querySelectorAll('video[data-thumb]').forEach(v =>
-  v.addEventListener('loadedmetadata', () => { v.currentTime = Math.min(20, v.duration * 0.3); }, { once: true }));
 
 const fmt = (s) => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 const pill = (c) => `<span class="pill ${c}">${c}</span>`;

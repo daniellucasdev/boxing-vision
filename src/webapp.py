@@ -17,6 +17,7 @@ Rodar:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -27,8 +28,9 @@ from datetime import datetime
 from pathlib import Path
 
 import cv2
-from flask import Flask, Response, abort, jsonify, request, render_template, send_from_directory
+from flask import Flask, Response, abort, jsonify, request, render_template, send_file, send_from_directory
 from werkzeug.exceptions import HTTPException
+from werkzeug.security import safe_join
 from werkzeug.utils import secure_filename
 
 import anotacao
@@ -41,7 +43,9 @@ OUT = REPO / "outputs"
 JOBS = OUT / "jobs"
 UPLOADS = JOBS / "uploads"
 DATA = REPO / "data"
-LUTAS = DATA / "lutas"          # vídeos de lutas completas (upload do modo juiz)
+THUMBS = OUT / "thumbs"         # miniaturas JPEG dos cards (cache; refeitas se o vídeo mudar)
+THUMB_LARGURA = 480
+LUTAS = DATA / "lutas"         # vídeos de lutas completas (upload do modo juiz)
 ANOTACOES = DATA / "anotacoes"  # 1 JSON por anotação (atleta × round)
 VIDEO_EXT = (".mp4", ".mov", ".m4v", ".webm")
 MAX_UPLOAD_MB = 2048            # luta completa em boa resolução passa de 300 MB
@@ -291,6 +295,39 @@ def data_video(nome: str):
     if not nome.lower().endswith(VIDEO_EXT):
         abort(404)
     return send_from_directory(DATA, nome)  # bloqueia ../; suporta Range (seek no vídeo)
+
+
+@app.get("/media/thumb/<path:nome>")
+def miniatura(nome: str):
+    """Quadro de um vídeo de data/ em JPEG, para os cards (~30% do vídeo, no máx. 20 s).
+
+    Os cards usavam <video>: cada um segue baixando e prende uma das 6 conexões que o navegador
+    abre por servidor; com uma dúzia de cards, o player da página ficava na fila para sempre.
+    """
+    if not nome.lower().endswith(VIDEO_EXT):
+        abort(404)
+    src = safe_join(str(DATA), nome)
+    if src is None or not Path(src).is_file():
+        abort(404)
+    st = Path(src).stat()
+    jpg = THUMBS / (hashlib.sha1(f"{nome}|{st.st_mtime_ns}|{st.st_size}".encode()).hexdigest() + ".jpg")
+    if not jpg.exists():
+        cap = cv2.VideoCapture(src)
+        fps, n = cap.get(cv2.CAP_PROP_FPS) or 30.0, cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0
+        cap.set(cv2.CAP_PROP_POS_MSEC, 1000 * min(20.0, 0.3 * n / fps))
+        ok, quadro = cap.read()
+        cap.release()
+        if not ok:
+            abort(404)
+        h, w = quadro.shape[:2]
+        if w > THUMB_LARGURA:
+            quadro = cv2.resize(quadro, (THUMB_LARGURA, round(h * THUMB_LARGURA / w)), interpolation=cv2.INTER_AREA)
+        ok, buf = cv2.imencode(".jpg", quadro, [cv2.IMWRITE_JPEG_QUALITY, 80])
+        THUMBS.mkdir(parents=True, exist_ok=True)
+        tmp = jpg.with_suffix(f".{uuid.uuid4().hex}.partial")
+        tmp.write_bytes(buf.tobytes())
+        os.replace(tmp, jpg)
+    return send_file(jpg, mimetype="image/jpeg")
 
 
 @app.get("/api/base")
