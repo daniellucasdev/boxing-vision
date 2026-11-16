@@ -26,7 +26,8 @@ Projeto de mestrado. Plano completo: [docs/plano_v2.md](docs/plano_v2.md).
 
 Os estados são mutuamente exclusivos e somam ≈ 180 s por round (tempo de luta; as repetições
 da transmissão ficam de fora). Atacar enquanto se desloca conta como **ataque**. **Na v2.0 o
-clinch conta como pausa** (na v1.0 era um estado separado). Colunas novas: detalhamento do ataque (golpes × fintas) e da
+clinch conta como pausa** (na v1.0 era um estado separado). Colunas novas: detalhamento do
+ataque (golpes × fintas, tipo de golpe e quantos golpes **acertaram a cabeça ou o tórax**) e da
 defesa (bloqueios × esquivas × guarda), e tempo e contagem de deslocamento **para a
 esquerda/direita** (do ponto de vista do atleta) e **para frente/trás** em relação ao oponente.
 
@@ -44,6 +45,7 @@ esquerda/direita** (do ponto de vista do atleta) e **para frente/trás** em rela
 | **Direção do deslocamento** automática: câmera descontada, frente/trás e esquerda/direita do atleta (`src/deslocamento.py`) | ✅ conferida a olho; comparação com o modo juiz pendente. Mede só com os pés no quadro (~20–28% do round) |
 | **4 estados automáticos** por regras → pré-anotação no modo juiz (`src/estados.py`) | ✅ médias batem com a base nas 2 lutas testadas; por round, erro de ~6 s em ataque/defesa e ~15 s em pausa/deslocamento. Defesa sem subtipo, golpe sem separar finta |
 | **Tipo de golpe** (jab, direto, cruzado, gancho × mão da frente/de trás) por regras sobre a pose (`src/golpes.py`) + revisão rápida por golpe na web (`/golpes`) | 🔶 regras prontas, ~22% dos golpes com tipo; jab e direto parecem bons a olho, gancho fraco; sem gabarito ainda: a base não tem tipo de golpe ([avaliação](docs/avaliacao_golpes.md)) |
+| **Golpe que acertou** (cabeça × tórax, bloqueado, errou) por regras sobre a pose (`src/acertos.py`) → colunas `n_acertos_cabeca`, `n_acertos_torax`, `pct_acerto` na planilha v2.0 | 🔶 regras prontas, conferidas a olho; ~1/3 dos golpes recebe desfecho (o resto: de costas, colados, longe, corte); sem gabarito (P15) |
 | Perfil do lutador | ⏳ planejado ([plano](docs/plano_v2.md)) |
 
 ## Roadmap
@@ -65,7 +67,8 @@ esquerda/direita** (do ponto de vista do atleta) e **para frente/trás** em rela
 - [ ] **E6:** modelo temporal (TCN/LSTM) sobre pose para ataque e defesa; tipo de golpe (regras +
   revisão prontas, falta o gabarito)
 - [ ] **E7:** perfil do lutador + relatório em texto (Claude)
-- [ ] **E8 (futuro):** golpe certo/errado, alvo, YOLO quantizado on-device (ESP32-S3)
+- [ ] **E8 (futuro):** ~~golpe certo/errado e alvo~~ 🔶 por regras, sem gabarito; YOLO quantizado
+  on-device (ESP32-S3)
 
 ## Dados
 
@@ -161,6 +164,10 @@ python src/estados.py --resultado outputs --rounds 49 289.2 529.3 --luta-id 94 \
 # pré-anotação passa a levar o tipo); precisa do serie.npz com keypoints (pipeline de 2026-11-05+)
 python src/golpes.py --resultado outputs/lutas/pan2023_final_92kg_lacruz_x_keno
 
+# golpe que acertou (cabeça, tórax, bloqueado, errou) → outputs/lutas/<luta>/acertos.json; também
+# antes do estados.py: a pré-anotação passa a levar o desfecho e a planilha, os acertos
+python src/acertos.py --resultado outputs/lutas/pan2023_final_92kg_lacruz_x_keno
+
 # E5 × base, nas lutas listadas em src/lutas.py → docs/avaliacao_e5.md
 python src/avaliar_estados.py
 
@@ -201,6 +208,7 @@ boxing-vision/
 │   ├── deslocamento.py  # E4: movimento da câmera + direção do deslocamento
 │   ├── estados.py       # E5: 4 estados por regras → pré-anotação do modo juiz
 │   ├── golpes.py        # tipo de golpe (jab/direto/cruzado/gancho × mão) por regras + revisão
+│   ├── acertos.py       # golpe que acertou: cabeça, tórax, bloqueado ou errou, por regras
 │   ├── lutas.py         # lutas completas processadas (inícios dos rounds, luta_id na base)
 │   ├── avaliar_estados.py # E5 × base MHdS (MAE, ICC, Bland–Altman) → docs/avaliacao_e5.md
 │   ├── avaliar_golpes.py  # tipo de golpe × revisão (/golpes) → docs/avaliacao_golpes.md
