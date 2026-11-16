@@ -14,7 +14,8 @@ Regras por quadro, com a prioridade da v1.0: Pausa > Ataque > Defesa > Deslocame
     Lacunas curtas são preenchidas e pausas curtas descartadas.
   - Ataque: trecho de ATAQUE_ANTES + ATAQUE_DEPOIS em volta de cada golpe detectado;
     golpes próximos formam uma sequência. Cada golpe vira a ação "golpe" (o detector não
-    separa golpe de finta), com tipo e mão se houver golpes.json na pasta (src/golpes.py).
+    separa golpe de finta), com tipo e mão se houver golpes.json na pasta (src/golpes.py) e
+    com o desfecho (cabeça, tórax, bloqueado, errou) se houver acertos.json (src/acertos.py).
   - Defesa: golpe do OPONENTE dirigido ao atleta (punho a menos de DEFESA_ALCANCE larguras
     de ombro do nariz: só descarta golpe no vazio, de longe), fora do próprio ataque → trecho de defesa
     e ação "defesa" sem subtipo (bloqueio/esquiva/guarda não são distinguidos).
@@ -170,7 +171,7 @@ CORES = ("Vermelho", "Azul")
 def marcas_round(estados: np.ndarray, direcao: list[str | None], golpes: list[int], defesas: list[int],
                  fps: float, ini: int, fim: int, tipos: list[dict] | None = None) -> list[dict]:
     """Marcas do modo juiz para 1 atleta entre os quadros [ini, fim) (índices 0-based).
-    tipos: um {golpe, mao} (ou {} = sem tipo) por golpe, na mesma ordem de golpes."""
+    tipos: um {golpe?, mao?, desfecho?} (ou {}) por golpe, na mesma ordem de golpes."""
     marcas = []
     ant = None
     for f in range(ini, fim):
@@ -211,12 +212,17 @@ def anotar(out_dir, inicios_s: list[float], video: str = "", base_luta: list[dic
 
     pm, _ = pausa(z["pes"], z["altura"], z["arbitro"], fps, z["caixa"] if "caixa" in z else None)
     golpes = [[int(e["frame"]) - 1 for e in eventos if e["boxer"] == c] for c in CORES]
-    # tipo de golpe (src/golpes.py), se já classificado: {golpe, mao} por golpe, mesma ordem
+    # tipo de golpe (src/golpes.py) e desfecho (src/acertos.py), se já classificados:
+    # {golpe?, mao?, desfecho?} por golpe, mesma ordem
     tipo_de: dict[tuple, dict] = {}
     if (out_dir / "golpes.json").exists():
         for g in json.loads((out_dir / "golpes.json").read_text())["golpes"]:
             if g.get("golpe"):
                 tipo_de[(g["boxer"], int(g["frame"]), g["braco"])] = {"golpe": g["golpe"], "mao": g["mao"]}
+    if (out_dir / "acertos.json").exists():
+        for g in json.loads((out_dir / "acertos.json").read_text())["golpes"]:
+            if g.get("desfecho"):
+                tipo_de.setdefault((g["boxer"], int(g["frame"]), g["braco"]), {})["desfecho"] = g["desfecho"]
     tipos = [[tipo_de.get((c, int(e["frame"]), e["braco"]), {}) for e in eventos if e["boxer"] == c]
              for c in CORES]
     defesas = defesas_por_golpes(eventos)
