@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block titulo %}Boxing Vision — boxe olímpico{% endblock %}
+{% block titulo %}Frami 2.0 — boxe olímpico{% endblock %}
 
 {% block conteudo %}
 {% set hero_video = (preset.video_original_url or preset.video_url) if preset
@@ -23,7 +23,7 @@
       quadro a quadro, gerando a planilha v2.0.</p>
     {% else %}
     <div class="kicker">Boxe olímpico</div>
-    <h1>Boxing Vision</h1>
+    <h1>Frami 2.0</h1>
     <p class="sinopse">Deslocamento, ataque, defesa e pausa de cada atleta, round a round —
       e o perfil de estilo de cada lutador.</p>
     {% endif %}
@@ -161,7 +161,7 @@
   </div>
 </section>
 
-<footer class="rodape">Boxing Vision · projeto de mestrado · YOLO11-pose + regras (Fase 1) · modo juiz (E1)</footer>
+<footer class="rodape">Frami 2.0 · projeto de mestrado · YOLO11-pose + regras (Fase 1) · modo juiz (E1)</footer>
 {% endblock %}
 
 {% block scripts %}

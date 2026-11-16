@@ -1,4 +1,4 @@
-"""Interface web do Boxing Vision.
+"""Interface web do Frami 2.0.
 
 Páginas:
   /       Início — luta pré-analisada (outputs/eventos.json + annotated.mp4), anotações em
@@ -448,5 +448,5 @@ if __name__ == "__main__":
     ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 para acessar de outro aparelho na rede")
     ap.add_argument("--port", type=int, default=5000)
     args = ap.parse_args()
-    print(f"Boxing Vision web — http://{args.host}:{args.port}")
+    print(f"Frami 2.0 web — http://{args.host}:{args.port}")
     app.run(host=args.host, port=args.port, debug=False, threaded=True)
