@@ -9,6 +9,8 @@ O anotador assiste ao vídeo devagar (padrão 0,125× = 8× mais lento, como na 
     O golpe pode levar o TIPO (jab, direto, cruzado, gancho) e a MÃO (frente/trás, do ponto de
     vista da guarda do atleta): jab é sempre da mão da frente e direto da de trás; cruzado
     (hook) e gancho (uppercut) exigem a mão. Golpe sem tipo continua válido.
+    O golpe pode levar também o DESFECHO (cabeca, torax, bloqueado, errou), que hoje só vem da
+    pré-anotação automática (src/acertos.py); golpe sem desfecho continua válido.
 
 resumir() transforma as marcas na linha da planilha v2.0 (mesmos campos da base MHdS, com o
 clinch dentro da pausa) + o detalhamento novo (golpe × finta, bloqueio × esquiva × guarda,
@@ -16,6 +18,9 @@ direção do deslocamento). Contagens seguem as definições confirmadas da v1.0
   n_deslocamento / n_pausa = nº de trechos contínuos do estado
   n_ataque = golpes + fintas;  n_defesa = bloqueios + esquivas + guarda
   n_golpes = jab + direto + cruzado (frente + trás) + gancho (frente + trás) + golpe sem tipo
+  n_acertos = acertos na cabeça + no tórax;  n_golpes = acertos + bloqueados + errados + sem desfecho
+  pct_acerto = acertos ÷ golpes com desfecho (os sem desfecho ficam fora do denominador)
+  (n_golpes_bloqueados = golpes do atleta que o oponente bloqueou; n_bloqueios = a defesa do atleta)
 """
 
 from __future__ import annotations
@@ -34,6 +39,7 @@ MAOS = ("frente", "tras")
 MAO_FIXA = {"jab": "frente", "direto": "tras"}   # cruzado e gancho saem das duas mãos
 # chaves da contagem por tipo (a coluna é n_<chave>); None = golpe sem tipo
 CHAVES_GOLPE = ("jab", "direto", "cruzado_frente", "cruzado_tras", "gancho_frente", "gancho_tras")
+DESFECHOS = ("cabeca", "torax", "bloqueado", "errou")   # desfecho do golpe (src/acertos.py)
 CAMPOS_META = ("atleta", "pais", "cor", "sexo", "categoria", "competicao", "fase",
                "resultado", "oponente", "pais_oponente", "round", "anotador", "base_chave")
 MAX_MARCAS = 20_000
@@ -48,6 +54,8 @@ COLUNAS_LINHA = [
     "n_golpes", "n_fintas", "n_bloqueios", "n_esquivas", "n_guarda", "n_defesa_sem_tipo",
     "n_sequencias_ataque",
     *(f"n_{k}" for k in CHAVES_GOLPE), "n_cruzado", "n_gancho", "n_golpe_sem_tipo",
+    "n_acertos", "n_acertos_cabeca", "n_acertos_torax", "n_golpes_bloqueados", "n_golpes_errados",
+    "n_golpe_sem_desfecho", "pct_acerto",
     "t_desl_esq", "t_desl_dir", "t_desl_frente", "t_desl_tras", "t_desl_sem_dir",
     "n_desl_esq", "n_desl_dir", "n_desl_frente", "n_desl_tras",
     "t_fora", "inicio_round_s", "fim_round_s", "anotador", "video",
@@ -90,7 +98,7 @@ def validar(doc: dict) -> dict:
         elif m.get("tipo") == "acao":
             if m.get("acao") not in ACOES:
                 raise ValueError(f"ação desconhecida: {m.get('acao')}")
-            marcas.append({"t": t, "tipo": "acao", "acao": m["acao"], **_tipo_golpe(m)})
+            marcas.append({"t": t, "tipo": "acao", "acao": m["acao"], **_tipo_golpe(m), **_desfecho(m)})
         else:
             raise ValueError("tipo de marca deve ser 'estado' ou 'acao'")
     return {"meta": meta, "video": str(doc.get("video", "")), "marcas": marcas}
@@ -117,6 +125,18 @@ def _tipo_golpe(m: dict) -> dict:
     elif mao is None:
         raise ValueError(f"{golpe} precisa da mão (frente ou trás)")
     return {"golpe": golpe, "mao": mao}
+
+
+def _desfecho(m: dict) -> dict:
+    """Valida o desfecho de uma marca de ação; devolve {} para golpe sem desfecho ou outra ação."""
+    d = m.get("desfecho") or None
+    if d is None:
+        return {}
+    if m.get("acao") != "golpe":
+        raise ValueError(f"desfecho só vale para a ação 'golpe', não '{m.get('acao')}'")
+    if d not in DESFECHOS:
+        raise ValueError(f"desfecho desconhecido: {d}")
+    return {"desfecho": d}
 
 
 def chave_golpe(m: dict) -> str | None:
@@ -180,6 +200,7 @@ def resumir(doc: dict) -> dict:
     fim = segs[-1]["fim"] if segs else None
     n_acao = dict.fromkeys(ACOES, 0)
     n_tipo = dict.fromkeys((*CHAVES_GOLPE, None), 0)
+    n_desf = dict.fromkeys((*DESFECHOS, None), 0)
     fora_do_round = fora_do_estado = 0
     inis = [c["ini"] for c in corridas]
     for m in marcas:
@@ -191,12 +212,15 @@ def resumir(doc: dict) -> dict:
         n_acao[m["acao"]] += 1
         if m["acao"] == "golpe":
             n_tipo[chave_golpe(m)] += 1
+            n_desf[m.get("desfecho")] += 1
         c = corridas[max(bisect.bisect_right(inis, m["t"]) - 1, 0)]
         c["acoes"] += 1
         if c["estado"] != ACOES[m["acao"]]:
             fora_do_estado += 1
 
     t_total = sum(t.values())
+    acertos = n_desf["cabeca"] + n_desf["torax"]
+    avaliados = sum(n_desf[d] for d in DESFECHOS)
     avisos = []
     if not segs:
         avisos.append("nenhum estado marcado — marque o início do round com 1–4 ou as setas")
@@ -229,6 +253,10 @@ def resumir(doc: dict) -> dict:
         "n_cruzado": n_tipo["cruzado_frente"] + n_tipo["cruzado_tras"],
         "n_gancho": n_tipo["gancho_frente"] + n_tipo["gancho_tras"],
         "n_golpe_sem_tipo": n_tipo[None],
+        "n_acertos": acertos, "n_acertos_cabeca": n_desf["cabeca"], "n_acertos_torax": n_desf["torax"],
+        "n_golpes_bloqueados": n_desf["bloqueado"], "n_golpes_errados": n_desf["errou"],
+        "n_golpe_sem_desfecho": n_desf[None],
+        "pct_acerto": round(100 * acertos / avaliados, 1) if avaliados else None,
         "t_desl_esq": r2(t_dir["esq"]), "t_desl_dir": r2(t_dir["dir"]),
         "t_desl_frente": r2(t_dir["frente"]), "t_desl_tras": r2(t_dir["tras"]),
         "t_desl_sem_dir": r2(t_dir[None]),
@@ -283,7 +311,8 @@ def csv_intervalos(doc: dict) -> str:
 def csv_acoes(doc: dict) -> str:
     segs, _ = segmentos(doc["marcas"])
     acoes = sorted((m for m in doc["marcas"] if m["tipo"] == "acao"), key=lambda m: m["t"])
-    return _csv(["t_s", "relogio_round_s", "acao", "grupo", "golpe", "mao"], [
+    return _csv(["t_s", "relogio_round_s", "acao", "grupo", "golpe", "mao", "desfecho"], [
         {"t_s": m["t"], "relogio_round_s": round(relogio_round(segs, m["t"]), 3), "acao": m["acao"],
-         "grupo": ACOES[m["acao"]], "golpe": m.get("golpe", ""), "mao": m.get("mao", "")}
+         "grupo": ACOES[m["acao"]], "golpe": m.get("golpe", ""), "mao": m.get("mao", ""),
+         "desfecho": m.get("desfecho", "")}
         for m in acoes])
