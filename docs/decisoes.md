@@ -302,3 +302,43 @@
   (3) gancho mais restrito: subida 2× maior que o avanço, cotovelo dobrado e punho perto do corpo
   no topo; reto exige o punho ≥ 0,6 tronco à frente do ombro.
   O gancho continua sendo o tipo menos confiável; o número de acerto só sai com a revisão (P13).
+
+## 2026-11-15 — Golpe que acertou e alvo (cabeça × tórax), por regras
+
+- **Escopo:** sai da E8 (futuro) a parte "golpe que acerta/erra e alvo cabeça/corpo"
+  (`src/acertos.py`). Uso pretendido: perfil do lutador (E7: precisão e preferência cabeça × tórax)
+  e **critério de pontuação** olímpico: acerto = golpe limpo, sem bloqueio, em alvo válido.
+- **Só regras automáticas, sem gabarito (decisão):** sem tela de revisão e sem teclas no modo juiz.
+  A base MHdS não registra acertos; os números não têm erro medido. Conferência humana: P15.
+- **Desfechos:** `cabeca`, `torax`, `bloqueado`, `errou`, ou sem desfecho com o motivo (`corte`,
+  `pose`, `longe`, `colados`, `costas`, `sem_reacao`). Planilha v2.0: `n_acertos`,
+  `n_acertos_cabeca`, `n_acertos_torax`, `n_golpes_bloqueados` (golpes do atleta que o oponente
+  bloqueou; não confundir com `n_bloqueios`, a defesa do próprio atleta), `n_golpes_errados`,
+  `n_golpe_sem_desfecho` e `pct_acerto` = acertos ÷ golpes **com desfecho**. O golpe da
+  pré-anotação (E5) ganha `desfecho` opcional; anotações antigas continuam válidas.
+- **Regras** (troncos do oponente; ordem completa na docstring de `src/acertos.py`): o contato é
+  procurado até 0,2 s depois do pico de velocidade (o detector marca antes de o punho chegar),
+  com o centro da luva = punho + 0,35 × antebraço; cabeça = círculo de 0,3 no centro do rosto;
+  tórax = ombros → quadris sem a faixa dos ombros (deltoide não é alvo).
+  - **Cabeça exige a cabeça recuar** (nariz relativo aos ombros, ≥ 0,08 em 0,15 s): em 2D o punho
+    que passa na frente do rosto parece contato, e o critério é golpe limpo. Sem recuo → sem
+    desfecho, não acerto.
+  - **A projeção 2D só aproxima:** luva longe do alvo na tela está longe de verdade, então "errou"
+    vale em qualquer ângulo; já o contato aparente só vale se a profundidade não engana, e fica sem
+    desfecho com os atletas **colados** (meio dos ombros a < 0,7 tronco: clinch, troca colada, um
+    atrás do outro) ou com um deles **de costas** para a câmera (sem nariz nem olhos visíveis).
+  - **Bloqueio antes do "errou":** o golpe que para na guarda nunca chega ao alvo (a luva do
+    oponente está na frente); o primeiro desenho testava o "errou" primeiro e perdia esses golpes.
+  - **Longe (> 1 tronco) não é "errou":** quase sempre é braço se mexendo contado como golpe (P1).
+- **Conferência visual** (quadros do pico, do contato e da reação, ~6 golpes por desfecho por
+  luta, sorteados): a primeira versão dava 57% "errou" e mais tórax que cabeça. Os tórax eram
+  clinch, atleta de costas e luva no ombro; os "errou" eram falsos golpes de longe. Na versão
+  final: cabeça 5 de 5 plausíveis; bloqueado ~5 de 6 (inclui jab parado na guarda alta); tórax
+  ~4 de 6 (os outros: "oponente" trocado pelo árbitro ou por um técnico, erro da E3); "errou"
+  ainda dominado por falsos golpes e trocas de identidade, então a % de acerto é um **piso**.
+- **Resultado nas 2 lutas do Pan 2023, dentro dos rounds:** 1.016 golpes, 313 com desfecho (31%):
+  cabeça 11, tórax 16, bloqueado 98, errou 188 → acerto 8,6%. Por atleta (cabeça/tórax/bloq./errou,
+  % acerto): La Cruz 6/2/19/30 (14,0%), Keno Marley 1/9/24/50 (11,9%), Arzola 3/3/25/51 (7,3%),
+  Edwards 1/2/30/57 (3,3%). Sem desfecho: longe 221, costas 191, corte 105, colados 93, pose 67,
+  sem reação 26. **As contagens são "acertos visíveis", não o total de acertos da luta:** com uma
+  câmera de transmissão, ~2/3 dos golpes não deixam decidir.
