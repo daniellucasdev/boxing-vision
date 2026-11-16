@@ -1,7 +1,8 @@
 // Modo juiz (E1) — anotação temporal de 1 atleta × 1 round.
 //
-// Marcas: {t, tipo: 'estado', estado, dir} | {t, tipo: 'acao', acao, golpe?, mao?}, com t em segundos
-// do vídeo. golpe = jab | direto | cruzado | gancho; mao = frente | tras (guarda do atleta).
+// Marcas: {t, tipo: 'estado', estado, dir} | {t, tipo: 'acao', acao, golpe?, mao?, desfecho?}, com t
+// em segundos do vídeo. golpe = jab | direto | cruzado | gancho; mao = frente | tras (guarda do
+// atleta); desfecho = cabeca | torax | bloqueado | errou (só vem da pré-anotação, src/acertos.py).
 // O resumo (linha da planilha v2.0, comparação com a base MHdS, avisos) é calculado no servidor
 // (src/anotacao.py) a cada salvamento; aqui só desenhamos e registramos as marcas.
 
@@ -18,6 +19,7 @@ const LETRA_ACAO = { golpe: 'G', finta: 'F', bloqueio: 'B', esquiva: 'E', guarda
 const NOME_GOLPE = { jab: 'Jab', direto: 'Direto', cruzado: 'Cruzado', gancho: 'Gancho' };
 const NOME_MAO = { frente: 'da frente', tras: 'de trás' };
 const LETRA_GOLPE = { jab: 'J', direto: 'D', cruzado: 'C', gancho: 'H' };
+const NOME_DESFECHO = { cabeca: 'acertou a cabeça', torax: 'acertou o tórax', bloqueado: 'bloqueado', errou: 'errou' };
 const nomeGolpe = (m) => NOME_GOLPE[m.golpe] + (m.golpe === 'cruzado' || m.golpe === 'gancho' ? ' ' + NOME_MAO[m.mao] : '');
 // trás leva apóstrofo na linha do tempo (C = cruzado da frente, C' = de trás)
 const letraAcao = (m) => m.golpe ? LETRA_GOLPE[m.golpe] + (m.mao === 'tras' && m.golpe !== 'direto' ? "'" : '')
@@ -339,7 +341,9 @@ function remover(i) {
 }
 
 function descrever(m) {
-  return m.tipo === 'acao' ? (m.golpe ? nomeGolpe(m) : NOME_ACAO[m.acao]) : NOME_ESTADO[m.estado] + (m.dir ? ' ' + SETA[m.dir] : '');
+  return m.tipo === 'acao'
+    ? (m.golpe ? nomeGolpe(m) : NOME_ACAO[m.acao]) + (m.desfecho ? ' → ' + NOME_DESFECHO[m.desfecho] : '')
+    : NOME_ESTADO[m.estado] + (m.dir ? ' ' + SETA[m.dir] : '');
 }
 
 function tocarPausar() { video.paused ? video.play() : video.pause(); }
@@ -482,6 +486,9 @@ function renderLateral() {
       <span title="cruzado da frente / de trás">Cruzado <b>${r.n_cruzado_frente}/${r.n_cruzado_tras}</b></span>
       <span title="gancho da frente / de trás">Gancho <b>${r.n_gancho_frente}/${r.n_gancho_tras}</b></span>
       ${r.n_golpe_sem_tipo ? `<span>Golpe sem tipo <b>${r.n_golpe_sem_tipo}</b></span>` : ''}
+      ${r.pct_acerto != null ? `<span title="acertos na cabeça / no tórax">Acertos <b>${r.n_acertos_cabeca}/${r.n_acertos_torax}</b></span>
+      <span title="golpes do atleta bloqueados pelo oponente / que não chegaram">Bloqueados <b>${r.n_golpes_bloqueados}</b> · errados <b>${r.n_golpes_errados}</b></span>
+      <span title="acertos ÷ golpes com desfecho (${r.n_golpe_sem_desfecho} golpes sem desfecho ficam fora)">Precisão <b>${num(r.pct_acerto)}%</b></span>` : ''}
       <span>Sequências <b>${r.n_sequencias_ataque}</b></span>
       <span>Bloqueios <b>${r.n_bloqueios}</b></span><span>Esquivas <b>${r.n_esquivas}</b></span>
       <span>Guarda <b>${r.n_guarda}</b></span>
