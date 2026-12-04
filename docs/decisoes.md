@@ -342,3 +342,18 @@
   Edwards 1/2/30/57 (3,3%). Sem desfecho: longe 221, costas 191, corte 105, colados 93, pose 67,
   sem reação 26. **As contagens são "acertos visíveis", não o total de acertos da luta:** com uma
   câmera de transmissão, ~2/3 dos golpes não deixam decidir.
+
+## 2026-11-27 — Lutas do YouTube pela interface
+
+- **Baixar, não tocar do YouTube:** a pose precisa do arquivo, e o player do YouTube não desce de
+  0,25× nem anda quadro a quadro (o modo juiz usa 0,125×). O link colado no passo 1 do modo juiz
+  vira um download em `data/lutas/`, e daí o vídeo segue como qualquer outro (`src/youtube.py`).
+- **yt-dlp e ffmpeg do Homebrew, fora do `.venv`:** o comando de 2026-10-18 (cliente `android`,
+  formato 18) parou de funcionar (o YouTube passou a pedir token); o `yt-dlp` do `.venv` não passa
+  de 2025.10 no Python 3.9, e o do Homebrew traz o próprio Python e o deno que o YouTube exige.
+  Atualizar com `brew upgrade yt-dlp` quando o YouTube mudar de novo.
+- **H.264 + AAC até 720p** (antes, 360p): toca no navegador e no OpenCV; acima disso o YOLO-pose não
+  ganha (redimensiona para 640) e uma luta de 15 min já tem ~245 MB em 720p.
+- **Origem ao lado do vídeo** (`<nome>.fonte.json`: link, título, canal, data): alimenta
+  `docs/fontes_videos.md` e evita baixar o mesmo vídeo duas vezes. Só links do YouTube são aceitos
+  (a web pode estar aberta na rede com `--host 0.0.0.0`).

@@ -30,7 +30,7 @@ Atualizado em: 2026-11-15
 - [ ] R2 — Vídeo de luta completa (arquivo grande)
 - [ ] R3 — Fechar a aba logo depois de marcar
 - [ ] R4 — Mesma anotação aberta em duas abas
-- [ ] R5 — "Analisar novo clipe" na página inicial depois do redesenho
+- [x] R5 — "Analisar novo clipe" na página inicial depois do redesenho
 - [ ] R6 — Tela de notebook (13–14")
 
 **4. Base MHdS**
@@ -56,7 +56,7 @@ Atualizado em: 2026-11-15
 - [ ] P15 — Golpe que acertou e alvo (cabeça × tórax, bloqueado, errou)
 
 **6. Ambiente**
-- [ ] A1 — Python ≥ 3.10 e novo ambiente virtual
+- [x] A1 — Python ≥ 3.10 e novo ambiente virtual
 
 ---
 
@@ -128,10 +128,14 @@ diferente, a regra precisa mudar.
 
 ### D1 — Guarda conta como 1 ação na contagem de defesa?
 - **Implementado:** sim. Cada guarda marcada (`R`) soma 1 em `n_defesa`, como bloqueio e esquiva.
+- **Evidência na base:** não mensurável — a v1.0 só registrou o total de ações defensivas, sem subtipo.
 - **Resposta:** ☐ sim, está certo ☐ não, a guarda só soma tempo · quem respondeu: ______
 
 ### D2 — Pode haver trecho de defesa sem nenhuma ação marcada?
 - **Implementado:** pode, mas gera um aviso ("trecho de defesa sem nenhuma ação marcada").
+- **Evidência na base (2026-12-03, `python src/evidencia_definicoes.py`):** em 786 rounds, **nenhum**
+  estado tem tempo > 0 com contagem 0 — a v1.0 sempre marcou ao menos uma ação ao cronometrar (a
+  única anomalia é 1 round com n_pausa > 0 e t_pausa = 0). Manter "pode, com aviso" é coerente com a base.
 - **Resposta:** ☐ ok assim ☐ deveria ser proibido ☐ o aviso atrapalha · quem: ______
 
 ### D3 — Mudança de direção dentro de um deslocamento
@@ -141,6 +145,11 @@ diferente, a regra precisa mudar.
 
 ### D4 — Pausa e repetição devem ser iguais para os dois atletas da luta?
 - **Implementado:** não. Cada ficha (atleta × round) é anotada de forma independente, como na v1.0.
+- **Evidência na base (2026-12-03):** em 390 rounds com os dois atletas, **t_pausa é idêntico em só 5%**
+  (21) e os 6 campos de pausa todos iguais em 1 round; |Δ t_pausa| entre os atletas do mesmo round tem
+  mediana 2,2 s e p90 7,9 s. Mas **n_pausa é igual em 67%** e n_clinch em 37%: os anotadores viam os
+  mesmos eventos de parada e divergiam no cronômetro. Ou seja, a v1.0 anotava independente — e esse
+  spread é o teto humano que a V2 vai medir (detalhes em `docs/evidencia_definicoes.md`).
 - **Pergunta:** ao anotar o segundo atleta, a ferramenta deveria copiar as pausas e repetições do
   primeiro? Isso eliminaria a diferença vista em V2, mas muda o processo.
 - **Resposta:** ☐ manter independente ☐ copiar do outro atleta · quem: ______
@@ -179,9 +188,14 @@ Testado até aqui: só **Google Chrome**, em telas de 1440 e 500 px, com o víde
 - **O que:** só a página foi testada; um processamento completo não foi rodado depois da mudança.
 - **Como:** na página inicial, "Usar clipe de exemplo (12 s)" e esperar o resultado (~2–3 min).
 - **Aceite:** a barra avança e o resultado aparece com vídeo, linha do tempo e tabela.
-- **Resultado:** ☐ ok ☐ falhou · data: ______
-- **Observações:** o vídeo anotado gerado pode sair num formato que o navegador não toca
-  (o pipeline cai para MPEG-4 Part 2 quando não há H.264). Anotar se acontecer.
+- **Resultado:** ☑ ok · data: 2026-12-02 (Hermes)
+- **Observações:** fluxo completo pela home nova no navegador: progresso ao vivo (frames e golpes
+  em tempo real), resultado com cards por canto, linha do tempo e tabela; vídeo gerado em H.264
+  (conferido com ffprobe), servido com 206 + Range. A reprodução no navegador não foi verificada
+  porque o Chrome headless usado no teste não tem pipeline de mídia (até VP9 fica em readyState 0)
+  — confirmar com um clique num Chrome real. Rede de segurança adicionada: `garantir_h264()`
+  em `src/features.py` transcodifica com o ffmpeg do Homebrew se o OpenCV cair em FMP4
+  (testado: FMP4 → h264 em 0,2 s).
 
 ### R6 — Tela de notebook (13–14")
 - **Como:** usar o modo juiz por um round inteiro numa tela de notebook.
@@ -197,6 +211,11 @@ Testado até aqui: só **Google Chrome**, em telas de 1440 e 500 px, com o víde
   Khyzhniak × Souza copiado de Dusmatov; Chaloyan R1 = Ghadfa R2; Lai Chu R1 = Hasanov R3;
   Congo Chala R1 = Uulu R3; Jack R1 = Boltaev R3; alguns rounds femininos). A conversão ainda
   **não** remove nem marca essas linhas.
+- **Auditado em 2026-12-02 (Hermes):** a conversão agora marca as cópias na coluna `duplicata`
+  (não destrutivo, com a referência da outra linha). Foram **10 pares / 19 linhas** — todos os
+  casos acima e mais Khyzhniak R2 (também de Dusmatov), Esra R1 (copiada em Ezpinoza R1 e
+  Heijnjen R1) e Shadrina R2 = Thin hi la R2. Lista em `docs/auditoria_base.md`
+  (`python src/auditoria_base.py`). Falta só a decisão abaixo.
 - **Decisão:** ☐ excluir ☐ marcar com uma coluna ☐ corrigir na planilha original · quem: ______
 
 ### B2 — Agrupamento de lutas (`luta_id`)
@@ -204,7 +223,12 @@ Testado até aqui: só **Google Chrome**, em telas de 1440 e 500 px, com o víde
   Grafias diferentes do mesmo atleta separam a mesma luta (ex.: o oponente de Lazizbek aparece
   como "Mundyk").
 - **Como:** conferir no CSV se cada `luta_id` tem exatamente 6 linhas (3 rounds × 2 atletas).
-- **Resultado:** lutas com ≠ 6 linhas: ______ · ☐ corrigido · data: ______
+- **Resultado:** lutas com ≠ 6 linhas: **2** (luta_id 2 "Alfonso / Lazizbek" e 3 "Lazizbek / Mundyk" — a
+  mesma Final Pesado partida pela grafia do oponente; os dois têm R1–R3) · data: 2026-12-02 (Hermes,
+  `python src/auditoria_base.py`) · ☐ corrigido
+- **Extra da auditoria:** 16 grupos de grafias provavelmente do mesmo atleta (Edwards / J Edwards,
+  La Cruz / J la Cruz, Bia / Bea Ferreira…) e 18 de país (USA/Usa, Cazaquistão/Kazaquistão,
+  Tijiquistão em 3 formas…) — insumo da limpeza; tudo em `docs/auditoria_base.md`.
 
 ### B3 — Aba de 2020 (só tempos)
 - **Situação:** convertida em 2026-11-05 para um CSV à parte (`data/referencia/rounds_2020.csv`,
@@ -373,7 +397,11 @@ Testado até aqui: só **Google Chrome**, em telas de 1440 e 500 px, com o víde
   .venv/bin/pip install -r requirements.txt anthropic
   ```
   (apagar `.venv39` depois de usar a interface web por uns dias sem problema).
-- **Resultado:** ☐ trocado · data: ______
+- **Resultado:** ☑ trocado · data: 2026-12-02 (Hermes) — `.venv` = Python 3.11.16 (torch 2.15.0,
+  ultralytics 8.4.225, OpenCV 5.1.0, numpy 2.4.6, anthropic 2.16.0); `.venv39` preservado; versões
+  fixadas em `requirements.lock.txt` (69 pacotes). Regressão: base byte a byte idêntica; pipeline no
+  demo12s roda e gera H.264 (13 × 11 golpes em relação ao 3.9 — 9 dos 11 frames coincidem: a
+  numérica dos keypoints muda entre torch/ultralytics/OpenCV, por isso o lock); 7 rotas em 200.
 
 ---
 

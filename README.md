@@ -101,13 +101,16 @@ aparada).
 ## Configuração
 
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env    # e preencha ANTHROPIC_API_KEY (só necessário a partir da E7)
+~/.local/bin/python3.11 -m venv .venv && source .venv/bin/activate   # Python ≥ 3.10 (o do macOS é 3.9)
+pip install -r requirements.txt anthropic   # ou -r requirements.lock.txt para as versões exatas
+cp .env.example .env    # só para a API da Anthropic (--sdk); o padrão é o CLI do Claude Code (assinatura)
+brew install yt-dlp ffmpeg  # baixar lutas do YouTube e transcodificar vídeo sem H.264 (fora do .venv)
 ```
 
-> ⚠️ A integração com o Claude (E7) exige **Python ≥ 3.10**. O Python do sistema macOS é 3.9:
-> instale o 3.12 (python.org ou Homebrew) e recrie o `.venv` com ele.
+> O ambiente é **Python 3.11** desde 2026-12-02 (o `.venv39` antigo fica ao lado até você apagar).
+> `requirements.lock.txt` fixa as 69 versões em uso — os números do pipeline mudam um pouco entre
+> versões de torch/ultralytics/OpenCV (13 × 11 golpes no mesmo clipe de 12 s), então use o lock
+> para reproduzir um resultado.
 
 O `.env` guarda `ANTHROPIC_API_KEY` e `CLAUDE_MODEL` (padrão `claude-opus-5-5`) e **não** vai
 para o git. O Claude só escreve o relatório de perfil a partir das métricas já calculadas; ele não
@@ -118,6 +121,12 @@ participa da medição.
 ```bash
 # E0: base de referência (uma vez, ou quando a planilha mudar)
 python src/base_mhds.py --xlsx "data/referencia/Análises MHdS 2026-atual.xlsx"
+
+# auditoria da base (B1/B2): rounds copiados, lutas partidas, grafias → docs/auditoria_base.md
+python src/auditoria_base.py
+
+# evidência na base para as definições D1–D4 (estado sem ação, pausa por atleta) → docs/evidencia_definicoes.md
+python src/evidencia_definicoes.py
 
 # E2: estudo da base → docs/estudo_base.md e docs/figuras/e2/
 python src/estudo_base.py
@@ -142,8 +151,10 @@ preenche os dados e liga a comparação com a v1.0) e anote o round a 0,125×:
 
 Tudo é salvo automaticamente em `data/anotacoes/` (1 JSON por atleta × round, **fora do git** —
 faça backup). Exporta a linha da planilha, os intervalos e as ações em CSV; **Planilha v2.0** no menu
-junta todas as anotações. Vídeos novos podem ser enviados pela página ou copiados para
-`data/lutas/`; precisam estar em H.264 para tocar no navegador.
+junta todas as anotações. Vídeos novos podem ser enviados pela página, **baixados pelo link do
+YouTube** (campo no passo 1; H.264 até 720p, com a origem em `<nome>.fonte.json`) ou copiados para
+`data/lutas/`; precisam estar em H.264 para tocar no navegador. Pelo terminal:
+`python src/youtube.py "<link>" --nome <nome>` ([fontes dos vídeos](docs/fontes_videos.md)).
 
 ### Pipeline automático
 
@@ -173,6 +184,14 @@ python src/avaliar_estados.py
 
 # tipo de golpe × golpes revisados na página /golpes → docs/avaliacao_golpes.md
 python src/avaliar_golpes.py
+
+# E7: perfil de estilo de cada atleta com anotação → outputs/perfis/<atleta>.json + docs/perfis.md
+# (métricas da §5 do plano, percentis vs base dentro de sexo × categoria, rótulos por regras)
+python src/perfil.py
+
+# E7: relatório do perfil em PT-BR pelo Claude Code (assinatura, `claude -p`, 1 turno sem ferramentas;
+# o modelo só interpreta o JSON do perfil). --sdk força a API da Anthropic (precisa de chave no .env)
+python src/relatorio_perfil.py            # todos os perfis → docs/perfis/<atleta>.md
 
 # relatório de progresso em PDF → docs/relatorios/Frami2.0_RelatorioProgresso_vX.Y.Z.pdf
 # (versão em VERSAO no script: X = última etapa concluída, Y = revisão)
@@ -210,13 +229,18 @@ boxing-vision/
 │   ├── golpes.py        # tipo de golpe (jab/direto/cruzado/gancho × mão) por regras + revisão
 │   ├── acertos.py       # golpe que acertou: cabeça, tórax, bloqueado ou errou, por regras
 │   ├── lutas.py         # lutas completas processadas (inícios dos rounds, luta_id na base)
+│   ├── youtube.py       # baixa lutas do YouTube para data/lutas/ (yt-dlp + ffmpeg do Homebrew)
 │   ├── avaliar_estados.py # E5 × base MHdS (MAE, ICC, Bland–Altman) → docs/avaliacao_e5.md
 │   ├── avaliar_golpes.py  # tipo de golpe × revisão (/golpes) → docs/avaliacao_golpes.md
 │   ├── relatorio_progresso.py # relatório de progresso versionado em PDF → docs/relatorios/
 │   ├── analyze.py       # job de análise p/ web (progress.json + result.json)
-│   ├── base_mhds.py     # E0: planilha MHdS (xlsx) → CSV com colunas v2.0
+│   ├── base_mhds.py     # E0: planilha MHdS (xlsx) → CSV com colunas v2.0 (+ coluna `duplicata`)
+│   ├── auditoria_base.py   # B1/B2: cópias, lutas partidas e grafias → docs/auditoria_base.md
+│   ├── evidencia_definicoes.py  # D1–D4: o padrão da base v1.0 → docs/evidencia_definicoes.md
 │   ├── estudo_base.py   # E2: estatísticas da base → docs/estudo_base.md + figuras
 │   ├── anotacao.py      # E1: marcas do modo juiz → linha da planilha v2.0 + avisos
+│   ├── perfil.py        # E7: métricas de estilo + percentis vs base + rótulos → outputs/perfis/
+│   ├── relatorio_perfil.py  # E7: relatório em PT-BR pelo Claude a partir do JSON do perfil
 │   ├── webapp.py        # interface web Flask (início + modo juiz + revisão de golpes + API)
 │   ├── static/          # app.css (visual), juiz.css + juiz.js (modo juiz), golpes.js (revisão)
 │   └── templates/       # base.html, index.html, juiz.html, golpes.html
