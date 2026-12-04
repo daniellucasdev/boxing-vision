@@ -67,6 +67,8 @@ CAMPOS_CSV = [
     "competicao", "fase", "resultado", "oponente", "pais_oponente",
     *TEMPOS, "t_total", *CONTAGENS, "t_pausa_v2", "n_pausa_v2", "fonte",
 ]
+# coluna marcada depois da conversão (B1): vai no fim do CSV, vazia quando a linha é original
+CAMPOS_CSV_COM_DUPLICATA = [*CAMPOS_CSV, "duplicata"]
 
 _FASES = {
     "round of 32": "R32",
@@ -166,7 +168,28 @@ def converter(xlsx: Path) -> tuple[list[dict], int]:
         r["luta_id"] = lutas.setdefault(chave, len(lutas) + 1)
         r["fonte"] = ABA
         linhas.append({k: r[k] for k in CAMPOS_CSV})
+    marcar_duplicatas(linhas)
     return linhas, descartadas
+
+
+def marcar_duplicatas(linhas: list[dict]) -> int:
+    """B1 — rounds com os 10 números (5 tempos + 5 contagens) idênticos aos de outra linha
+    = cópia (copiar/colar da v1.0). Marca as duas pontas com a referência da outra; a decisão
+    (excluir, corrigir na origem ou manter marcado) fica para quem cuida da base
+    (docs/validacoes_pendentes.md, B1). Devolve o nº de linhas marcadas."""
+    vistos: dict[tuple, dict] = {}
+    for r in linhas:
+        vetor = tuple(r[c] for c in (*TEMPOS, *CONTAGENS))
+        outro = vistos.get(vetor)
+        if outro is None:
+            vistos[vetor] = r
+            continue
+        a = f"{outro['competicao']} {outro['fase']} {outro['atleta']} R{outro['round']}"
+        b = f"{r['competicao']} {r['fase']} {r['atleta']} R{r['round']}"
+        r["duplicata"] = f"cópia de: {a}"
+        if not outro.get("duplicata"):
+            outro["duplicata"] = f"copiada em: {b}"
+    return sum(1 for r in linhas if r.get("duplicata"))
 
 
 def converter_2020(xlsx: Path) -> tuple[list[dict], int]:
@@ -195,7 +218,8 @@ def converter_2020(xlsx: Path) -> tuple[list[dict], int]:
                  tuple(sorted((sem_acento(r["atleta"]), sem_acento(r["oponente"])))))
         r["luta_id"] = lutas.setdefault(chave, 1001 + len(lutas))
         r["fonte"] = ABA_2020
-        linhas.append({k: r[k] for k in CAMPOS_CSV})
+        r["duplicata"] = ""  # só tempos: cópia de tempos não se distingue de coincidência
+        linhas.append({k: r[k] for k in CAMPOS_CSV_COM_DUPLICATA})
     return linhas, descartadas
 
 
@@ -235,12 +259,13 @@ def main() -> None:
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=CAMPOS_CSV)
+        w = csv.DictWriter(f, fieldnames=CAMPOS_CSV_COM_DUPLICATA)
         w.writeheader()
         w.writerows(linhas)
+    n_dup = sum(1 for r in linhas if r.get("duplicata"))
     l2020, d2020 = converter_2020(Path(args.xlsx))
     with open(CSV_2020, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=CAMPOS_CSV)
+        w = csv.DictWriter(f, fieldnames=CAMPOS_CSV_COM_DUPLICATA)
         w.writeheader()
         w.writerows(l2020)
     print(f"{len(l2020)} rounds de 2020 → {CSV_2020}  ({d2020} descartadas, "
@@ -251,6 +276,7 @@ def main() -> None:
     print(f"{len(linhas)} rounds → {out}  ({descartadas} linhas sem números descartadas)")
     print(f"lutas (luta_id heurístico): {len({r['luta_id'] for r in linhas})}")
     print(f"rounds com t_total fora de 175–185 s: {len(fora)}")
+    print(f"linhas marcadas como cópia (B1): {n_dup}  (python src/auditoria_base.py)")
     if sem_cod:
         print(f"categorias sem código: {sem_cod}")
 
