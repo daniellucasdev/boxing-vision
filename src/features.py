@@ -37,6 +37,8 @@ import argparse
 import csv
 import json
 import os
+import shutil
+import subprocess
 from collections import deque
 from pathlib import Path
 
@@ -233,6 +235,29 @@ def casar_por_cor(slots: list[Slot], dets: list[dict], frame_idx: int) -> list[t
     return list(zip(escolha, modos))
 
 
+NAVEGADOR_NAO_TOCA = ("fmp4", "mp4v", "xvid", "divx")  # MPEG-4 Part 2 e afins: Chrome/Safari não tocam
+
+
+def garantir_h264(video: Path) -> None:
+    """Se o OpenCV caiu num codec que o navegador não toca (sem encoder H.264 na máquina),
+    transcodifica com o ffmpeg do sistema (Homebrew). Sem ffmpeg, mantém como está —
+    o webapp avisa que o vídeo não toca em vez de quebrar."""
+    cap = cv2.VideoCapture(str(video))
+    cc = int(cap.get(cv2.CAP_PROP_FOURCC))
+    cap.release()
+    codec = "".join(chr((cc >> 8 * i) & 0xFF) for i in range(4)).strip().lower()
+    if codec not in NAVEGADOR_NAO_TOCA:
+        return
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return
+    tmp = video.with_suffix(".h264.mp4")
+    subprocess.run([ffmpeg, "-v", "error", "-y", "-i", str(video), "-c:v", "libx264",
+                    "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(tmp)], check=False)
+    if tmp.exists() and tmp.stat().st_size > 0:
+        os.replace(tmp, video)
+
+
 def run_pipeline(
     source: str,
     *,
@@ -406,6 +431,7 @@ def run_pipeline(
         partial = out_dir / "annotated.partial.mp4"
         if partial.exists():
             os.replace(partial, out_dir / "annotated.mp4")
+        garantir_h264(out_dir / "annotated.mp4")
 
     minutes = frame_idx / fps / 60
     deslocamento = resumir_deslocamento(desl, fps, frame_idx)
