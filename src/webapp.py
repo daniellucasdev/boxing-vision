@@ -21,8 +21,11 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import threading
+import time
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -36,6 +39,8 @@ from werkzeug.utils import secure_filename
 import anotacao
 import golpes as golpes_mod
 import lutas as lutas_mod
+import roadmap
+import youtube
 from base_mhds import carregar_base, sem_acento
 
 REPO = Path(__file__).resolve().parent.parent
@@ -201,14 +206,37 @@ def index():
                            videos=_listar_videos(), anotacoes=anotacoes)
 
 
+# radar do modo juiz: cada eixo tem o próprio teto, o p95 do tempo daquele estado nos rounds da
+# base MHdS (a pausa da v2.0 inclui o clinch). Sem a base, o teto sai dos dois atletas do round.
+CAMPOS_RADAR = {"deslocamento": "t_deslocamento", "ataque": "t_ataque",
+                "defesa": "t_defesa", "pausa": "t_pausa_v2"}
+
+
+def _tetos_radar() -> dict | None:
+    base = carregar_base()
+    if not base:
+        return None
+    tetos = {}
+    for estado, campo in CAMPOS_RADAR.items():
+        v = sorted(r[campo] for r in base)
+        tetos[estado] = v[round(0.95 * (len(v) - 1))]
+    return {"tetos": tetos, "n_rounds": len(base)}
+
+
 @app.get("/juiz")
 def juiz():
-    return render_template("juiz.html", pagina="juiz", tem_base=bool(carregar_base()))
+    return render_template("juiz.html", pagina="juiz", tem_base=bool(carregar_base()),
+                           tetos_radar=_tetos_radar())
 
 
 @app.get("/golpes")
 def pagina_golpes():
     return render_template("golpes.html", pagina="golpes")
+
+
+@app.get("/roadmap")
+def pagina_roadmap():
+    return render_template("roadmap.html", pagina="roadmap", nos=roadmap.NOS, LANES=roadmap.LANES)
 
 
 def _luta_processada(nome: str) -> dict:
@@ -290,6 +318,74 @@ def api_upload_video():
     return jsonify(next(v for v in _listar_videos() if v["nome"] == destino.relative_to(DATA).as_posix())), 201
 
 
+# downloads do YouTube: 1 job por ID de vídeo (outputs/jobs/youtube/<id>/), em subprocesso
+YT_JOBS = JOBS / "youtube"
+_yt_procs: dict[str, subprocess.Popen] = {}
+_yt_trava = threading.Lock()
+
+
+def _yt_rodando(vid: str) -> bool:
+    proc = _yt_procs.get(vid)
+    if proc is not None:
+        return proc.poll() is None
+    # servidor reiniciado no meio de um download: o job órfão segue atualizando o progresso
+    prog = YT_JOBS / vid / "progress.json"
+    return (not (YT_JOBS / vid / "result.json").exists() and prog.exists()
+            and time.time() - prog.stat().st_mtime < 60)
+
+
+def _yt_status(vid: str) -> dict:
+    job = YT_JOBS / vid
+    for arq in ("result.json", "progress.json"):
+        try:
+            d = json.loads((job / arq).read_text())
+            break
+        except (OSError, json.JSONDecodeError):
+            continue
+    else:
+        d = {"status": "running", "fase": "preparando", "pct": 0}
+    d["id"] = vid
+    if d.get("status") == "done":
+        nome = Path(d["arquivo"]).relative_to(DATA).as_posix()
+        d["video"] = next((v for v in _listar_videos() if v["nome"] == nome), None)
+    return d
+
+
+@app.post("/api/videos/youtube")
+def api_youtube():
+    """Baixa um vídeo do YouTube para data/lutas/ (H.264 até 720p) em background."""
+    link = ((request.get_json(silent=True) or {}).get("url") or "").strip()
+    vid = youtube.id_do_video(link)
+    if vid is None:
+        return jsonify(error="cole o link de um vídeo do YouTube (youtube.com/watch?v=… ou youtu.be/…)"), 400
+    pronto = youtube.ja_baixado(vid)
+    if pronto is not None:
+        nome = pronto.relative_to(DATA).as_posix()
+        return jsonify(id=vid, status="done", ja_existia=True,
+                       video=next(v for v in _listar_videos() if v["nome"] == nome))
+    with _yt_trava:
+        if not _yt_rodando(vid):
+            job = YT_JOBS / vid
+            shutil.rmtree(job, ignore_errors=True)
+            job.mkdir(parents=True)
+            _yt_procs[vid] = subprocess.Popen(
+                [sys.executable, str(REPO / "src" / "youtube.py"), vid, "--job-dir", str(job)],
+                cwd=str(REPO / "src"), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return jsonify(_yt_status(vid)), 202
+
+
+@app.get("/api/videos/youtube/<vid>")
+def api_youtube_status(vid: str):
+    if not youtube.ID_RE.fullmatch(vid):
+        return jsonify(error="id inválido"), 400
+    if not (YT_JOBS / vid).exists():
+        return jsonify(error="nenhum download deste vídeo"), 404
+    d = _yt_status(vid)
+    if d["status"] == "running" and not _yt_rodando(vid):
+        d = {"id": vid, "status": "error", "message": "o download parou sem terminar; tente de novo"}
+    return jsonify(d)
+
+
 @app.get("/media/data/<path:nome>")
 def data_video(nome: str):
     if not nome.lower().endswith(VIDEO_EXT):
@@ -365,6 +461,31 @@ def api_criar_anotacao():
 @app.get("/api/anotacoes/<aid>")
 def api_anotacao(aid: str):
     return jsonify(_com_resumo(_ler_anotacao(aid)))
+
+
+def _eh_oponente(meta: dict, outro: dict) -> bool:
+    """O outro atleta do mesmo round: canto oposto ou, sem canto, o nome do oponente."""
+    if meta.get("cor") and outro.get("cor"):
+        return meta["cor"] != outro["cor"]
+    nome = sem_acento(meta.get("oponente", "").strip())
+    return bool(nome) and sem_acento(outro.get("atleta", "").strip()) == nome
+
+
+@app.get("/api/anotacoes/<aid>/oponente")
+def api_anotacao_oponente(aid: str):
+    """Anotação do oponente no mesmo vídeo e round (a mais recente), ou null."""
+    doc = _ler_anotacao(aid)
+    meta = doc["meta"]
+    if not meta.get("round"):
+        return jsonify(None)
+    achado = next((a for a in _listar_anotacoes()
+                   if a["id"] != aid and a["video"] == doc["video"]
+                   and str(a["meta"].get("round", "")) == str(meta["round"])
+                   and _eh_oponente(meta, a["meta"])), None)
+    if achado is None:
+        return jsonify(None)
+    outro = _ler_anotacao(achado["id"])
+    return jsonify({"id": outro["id"], "meta": outro["meta"], "resumo": anotacao.resumir(outro)})
 
 
 @app.put("/api/anotacoes/<aid>")

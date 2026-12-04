@@ -4,6 +4,9 @@
 .passo span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
               background: var(--brand); font-size: 14px; box-shadow: 0 0 18px -2px var(--brand-glow); }
 #vCadastro .trilho { margin-bottom: 4px; }
+.linha-youtube { display: flex; gap: 10px; max-width: 640px; margin: 14px 0 0; }
+.linha-youtube input { flex: 1; min-width: 0; }
+.linha-youtube::before { content: "▶"; font-size: 12px; }
 .rodape-cadastro { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 22px; }
 .card-thumb .sem-video { position: absolute; inset: 0; display: grid; place-items: center; color: var(--fg-2); font-size: 28px; }
 
@@ -130,3 +133,30 @@ details.painel summary h3::after { content: "▾"; margin-left: auto; transition
 details.painel:not([open]) summary h3::after { transform: rotate(-90deg); }
 details.painel[open] summary { margin-bottom: 14px; }
 .col-lateral .campos { grid-template-columns: 1fr 1fr; }
+
+/* ---- radar dos 4 estados: um por atleta, mesma escala ---- */
+#pRadar { position: relative; }
+.radar + .radar { margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+.radar-cab { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.radar-cab .lado { margin-left: auto; font-size: 12px; color: var(--muted); }
+.radar-cab a.lado:hover { color: var(--fg); }
+.radar svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 2px auto 0; overflow: visible; }
+.radar .anel { fill: none; stroke: var(--line); stroke-width: 1; }
+.radar .anel.externo { stroke: var(--line-strong); }
+.radar .raio { stroke: var(--line); stroke-width: 1; }
+.radar .area { stroke-width: 2; stroke-linejoin: round; }
+.radar .eixo { font-size: 12px; fill: var(--fg-2); }
+.radar .eixo tspan { font-size: 10px; }
+.radar .valor { font: 700 12px var(--mono); fill: var(--fg); }
+.radar .alvo { fill: transparent; }
+.radar .pt { stroke: var(--surface); stroke-width: 2; pointer-events: none;
+             transform-box: fill-box; transform-origin: center; transition: transform .15s; }
+.radar .vertice:hover .pt { transform: scale(1.5); }
+.radar-vazio { margin-top: 10px; padding: 26px 14px; text-align: center; font-size: 13px; color: var(--muted);
+               border: 1px dashed var(--line-strong); border-radius: var(--radius); }
+.radar-dica { position: absolute; z-index: 5; pointer-events: none; transform: translate(-50%, calc(-100% - 6px));
+              background: var(--surface-3); border: 1px solid var(--line-strong); border-radius: var(--radius);
+              padding: 6px 10px; font-size: 12px; line-height: 1.45; color: var(--fg-2); white-space: nowrap;
+              opacity: 0; transition: opacity .12s; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+.radar-dica.ver { opacity: 1; }
+.radar-dica b { color: var(--fg); }

@@ -177,6 +177,38 @@ function enviarVideo(arquivo) {
   xhr.open('POST', '/api/videos'); xhr.send(fd);
 }
 
+// link do YouTube → o servidor baixa para data/lutas/ (yt-dlp) e a página acompanha o progresso
+const FASES_YOUTUBE = { preparando: 'Lendo o link no YouTube…', baixando: 'Baixando', juntando: 'Juntando vídeo e áudio…' };
+
+async function baixarYoutube(e) {
+  e.preventDefault();
+  const url = $('#urlYoutube').value.trim();
+  if (!url) return;
+  $('#btnYoutube').disabled = true;
+  $('#envio').classList.remove('hidden');
+  $('#envioBarra').style.width = '0%'; $('#envioPct').textContent = '';
+  $('#envioRotulo').textContent = FASES_YOUTUBE.preparando;
+  try {
+    let d = await api('/api/videos/youtube', { method: 'POST', body: JSON.stringify({ url }) });
+    while (d.status !== 'done') {
+      if (d.status === 'error') throw new Error(d.message);
+      const fase = FASES_YOUTUBE[d.fase] || 'Baixando';
+      $('#envioRotulo').textContent = d.fase === 'baixando' && d.titulo ? `${fase}: ${d.titulo}` : fase;
+      $('#envioBarra').style.width = (d.pct || 0) + '%';
+      $('#envioPct').textContent = d.fase === 'preparando' ? '' : `${Math.round(d.pct || 0)}% · ${d.mb || 0} MB`;
+      await new Promise(r => setTimeout(r, 1000));
+      d = await api(`/api/videos/youtube/${d.id}`);
+    }
+    if (!d.video) throw new Error('o vídeo baixado não apareceu na lista');
+    $('#envio').classList.add('hidden'); $('#urlYoutube').value = '';
+    C.video = d.video.nome; await renderVideos(); validarCadastro();
+  } catch (err) {
+    $('#envioRotulo').textContent = 'Erro: ' + err.message; $('#envioPct').textContent = '';
+  } finally {
+    $('#btnYoutube').disabled = false;
+  }
+}
+
 async function renderAnotacoesSalvas() {
   const lista = await api('/api/anotacoes');
   if (!lista.length) return;
@@ -218,6 +250,7 @@ function iniciarCadastro() {
     metaDaBase(C.meta, r); montarFormulario(form, C.meta, validarCadastro); validarCadastro();
   });
   $('#arquivoLuta').onchange = (e) => { if (e.target.files[0]) enviarVideo(e.target.files[0]); };
+  $('#formYoutube').onsubmit = baixarYoutube;
   $('#btnComecar').onclick = async () => {
     $('#btnComecar').disabled = true;
     try {
@@ -238,6 +271,7 @@ const S = {
   versao: 0, cache: null,
   salvando: false, pendente: false, sujo: false, timer: null,
   vel: 0.125, ultimoEstadoHud: null,
+  oponente: undefined, chaveOponente: null,  // anotação do outro atleta no mesmo round (radar)
 };
 const video = $('#video');
 
@@ -430,6 +464,7 @@ async function salvar() {
     S.res = await api(`/api/anotacoes/${S.doc.id}`, { method: 'PUT', body: corpoSalvar() });
     if (versao === S.versao) { S.sujo = false; status('Salvo ✓', 'ok'); }
     renderLateral();
+    void buscarOponente();  // trata o próprio erro
   } catch (e) {
     status('Erro ao salvar: ' + e.message, 'erro');
   } finally {
@@ -527,6 +562,138 @@ function renderLateral() {
 
   $('#pAvisos').innerHTML = `<h3>Avisos</h3><div class="avisos">${
     r.avisos.length ? r.avisos.map(a => `<div>${esc(a)}</div>`).join('') : '<div class="tudo-ok">Nenhum aviso ✓</div>'}</div>`;
+
+  renderRadar();
+}
+
+// ---------- radar dos 4 estados: este atleta e o oponente do mesmo round ----------
+
+// eixos no sentido horário a partir do topo, na ordem do resumo
+// [estado, rótulo no eixo, nome completo (dica), o que a contagem conta]
+const EIXOS_RADAR = [
+  ['deslocamento', 'Deslocamento', 'Deslocamento', 'trechos'],
+  ['ataque', 'Ataque', 'Ataque', 'golpes + fintas'],
+  ['defesa', 'Defesa', 'Defesa', 'bloqueios + esquivas + guarda'],
+  ['pausa', 'Pausa', 'Pausa · clinch', 'pausas + clinches'],
+];
+const ORDEM_CANTO = { Vermelho: 0, Azul: 1 };  // canto vermelho em cima, como no nome das lutas
+const CANTO_OPOSTO = { Vermelho: 'Azul', Azul: 'Vermelho' };
+const RADAR = { w: 330, h: 226, cx: 165, cy: 110, r: 74 };
+
+// arredonda o teto para cima: de 5 em 5 s até 50 s, de 10 em 10 s acima
+const tetoRedondo = (s) => s <= 50 ? Math.max(5, Math.ceil(s / 5) * 5) : Math.ceil(s / 10) * 10;
+
+// cada eixo tem o próprio teto (os estados têm tempos de ordens diferentes: o deslocamento passa de
+// 100 s, a defesa raramente de 25 s): o p95 do estado na base MHdS, ou o maior valor dos dois
+// atletas se alguém passar dele. Sem a base, o teto é só o maior dos dois. Os dois radares usam
+// os mesmos tetos para dar para comparar.
+function tetosRadar(resumos) {
+  const base = JSON.parse($('#pRadar').dataset.tetos || 'null');
+  return Object.fromEntries(EIXOS_RADAR.map(([e]) => [e, tetoRedondo(Math.max(
+    base ? base.tetos[e] : 0, ...resumos.map(r => r['t_' + e] || 0)))]));
+}
+
+function svgRadar(r, tetos, corLado, nome) {
+  const { w, h, cx, cy, r: R } = RADAR;
+  const ponto = (i, v) => {  // i = eixo (0 = topo, sentido horário), v em 0..1
+    const a = -Math.PI / 2 + i * Math.PI / 2;
+    return [cx + Math.cos(a) * R * v, cy + Math.sin(a) * R * v];
+  };
+  const poligono = (f) => EIXOS_RADAR.map((_, i) => ponto(i, f(i)).map(n => n.toFixed(1)).join(',')).join(' ');
+  const aneis = [0.25, 0.5, 0.75, 1].map(f =>
+    `<polygon class="anel ${f === 1 ? 'externo' : ''}" points="${poligono(() => f)}"/>`).join('');
+  const raios = EIXOS_RADAR.map((_, i) => {
+    const [x, y] = ponto(i, 1);
+    return `<line class="raio" x1="${cx}" y1="${cy}" x2="${x}" y2="${y}"/>`;
+  }).join('');
+  const valores = EIXOS_RADAR.map(([e]) => Math.min(1, (r['t_' + e] || 0) / tetos[e]));
+
+  // rótulo de cada eixo: nome (com a cor do estado ao lado) e o tempo
+  const POS = [  // [x, y do nome, âncora]
+    [cx, cy - R - 24, 'middle'], [cx + R + 12, cy - 4, 'start'],
+    [cx, cy + R + 20, 'middle'], [cx - R - 12, cy - 4, 'end'],
+  ];
+  const rotulos = EIXOS_RADAR.map(([e, rotulo], i) => {
+    const [x, y, ancora] = POS[i];
+    return `<text class="eixo" x="${x}" y="${y}" text-anchor="${ancora}"><tspan fill="${COR[e]}">■</tspan> ${rotulo}</text>
+      <text class="valor" x="${x}" y="${y + 15}" text-anchor="${ancora}">${num(r['t_' + e])} s</text>`;
+  }).join('');
+
+  const vertices = EIXOS_RADAR.map(([e, , nomeCompleto, rotuloN], i) => {
+    const [x, y] = ponto(i, valores[i]);
+    const pct = r.t_total ? ` · ${num(100 * (r['t_' + e] || 0) / r.t_total)}% do round` : '';
+    const dica = `<b>${nomeCompleto}</b> ${num(r['t_' + e])} s${pct}<br>${r['n_' + e]} ${rotuloN} · teto do eixo ${tetos[e]} s`;
+    return `<g class="vertice" data-dica="${esc(dica)}">
+      <circle class="alvo" cx="${x}" cy="${y}" r="14"/>
+      <circle class="pt" cx="${x}" cy="${y}" r="4" fill="${corLado}"/></g>`;
+  }).join('');
+
+  const descricao = `${nome}: ` + EIXOS_RADAR.map(([e, , nomeCompleto]) => `${nomeCompleto} ${num(r['t_' + e])} s`).join(', ');
+  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(descricao)}">
+    ${aneis}${raios}
+    <polygon class="area" points="${poligono(i => valores[i])}" fill="${corLado}" fill-opacity=".12" stroke="${corLado}"/>
+    ${vertices}${rotulos}
+  </svg>`;
+}
+
+function renderRadar() {
+  const el = $('#pRadar');
+  if (!el || !S.res) return;
+  const m = S.doc.meta;
+  const lados = [{ atual: true, id: S.doc.id, meta: m, resumo: S.res.resumo }];
+  const op = S.oponente;
+  lados.push(op ? { atual: false, id: op.id, meta: op.meta, resumo: op.resumo }
+    : { vazio: true, buscando: op === undefined, meta: { atleta: m.oponente, cor: CANTO_OPOSTO[m.cor] || '' } });
+  if (lados.every(l => l.meta.cor in ORDEM_CANTO)) lados.sort((a, b) => ORDEM_CANTO[a.meta.cor] - ORDEM_CANTO[b.meta.cor]);
+
+  const tetos = tetosRadar(lados.filter(l => !l.vazio).map(l => l.resumo));
+  const base = JSON.parse(el.dataset.tetos || 'null');
+  const corDoLado = (c) => ({ Vermelho: cor('--vermelho'), Azul: cor('--azul') })[c] || cor('--brand-hi');
+
+  el.innerHTML = `<h3>Radar do round</h3>
+    ${lados.map(l => {
+      const nome = l.meta.atleta || (l.atual ? 'Sem nome' : 'Oponente');
+      const cab = `<div class="radar-cab">
+        ${l.meta.cor ? `<span class="pill ${esc(l.meta.cor)}">${esc(l.meta.cor)}</span>` : ''}
+        <b>${esc(nome)}</b>
+        ${l.vazio ? '' : l.atual ? '<span class="lado">esta anotação</span>'
+          : `${l.resumo.aberto ? '<span class="muted">em andamento</span>' : ''}<a class="lado" href="/juiz?id=${esc(l.id)}">abrir →</a>`}
+      </div>`;
+      const corpo = l.vazio
+        ? `<div class="radar-vazio">${l.buscando ? 'Buscando o oponente…'
+            : `Sem anotação ${m.oponente ? `de <b>${esc(m.oponente)}</b>` : 'do oponente'} no round ${esc(m.round || '?')} deste vídeo.`}</div>`
+        : svgRadar(l.resumo, tetos, corDoLado(l.meta.cor), nome);
+      return `<div class="radar">${cab}${corpo}</div>`;
+    }).join('')}
+    <p class="nota">Cada eixo tem o próprio teto: ${EIXOS_RADAR.map(([e, rotulo]) =>
+      `${rotulo.toLowerCase()} <b>${tetos[e]} s</b>`).join(' · ')}.
+      ${base ? `É o tempo que 95% dos ${base.n_rounds} rounds da base MHdS não passam` : 'É o maior tempo dos dois atletas'};
+      os dois radares usam os mesmos tetos.</p>
+    <div class="radar-dica" id="radarDica"></div>`;
+
+  const dica = $('#radarDica');
+  $$('.vertice', el).forEach(g => {
+    g.addEventListener('pointerenter', () => {
+      dica.innerHTML = g.dataset.dica;
+      const a = $('.alvo', g).getBoundingClientRect(), p = el.getBoundingClientRect();
+      dica.style.left = `${a.left + a.width / 2 - p.left}px`;
+      dica.style.top = `${a.top - p.top}px`;
+      dica.classList.add('ver');
+    });
+    g.addEventListener('pointerleave', () => dica.classList.remove('ver'));
+  });
+}
+
+// busca de novo só quando muda o que identifica o oponente (round, canto, nomes)
+async function buscarOponente() {
+  const m = S.doc.meta;
+  const chave = [m.round, m.cor, m.atleta, m.oponente].join('|');
+  if (chave === S.chaveOponente) return;
+  S.chaveOponente = chave;
+  const achado = await api(`/api/anotacoes/${S.doc.id}/oponente`).catch(() => null);
+  if (chave !== S.chaveOponente) return;  // uma busca mais nova já está a caminho
+  S.oponente = achado;
+  renderRadar();
 }
 
 function atualizarTitulo() {
@@ -668,7 +835,7 @@ async function iniciarAnotacao(id) {
     return;
   }
   S.doc = { id: S.res.id, meta: S.res.meta, video: S.res.video, marcas: S.res.marcas };
-  atualizarTitulo(); renderMarcas(); renderLateral();
+  atualizarTitulo(); renderMarcas(); renderLateral(); void buscarOponente();
   status('Salvo ✓', 'ok');
 
   video.src = `/media/data/${encodeURI(S.doc.video)}`;

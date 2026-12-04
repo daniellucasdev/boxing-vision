@@ -20,12 +20,18 @@
     <h2 class="passo"><span>1</span> Vídeo da luta</h2>
     <div class="trilho" id="trilhoVideos"></div>
     <input type="file" id="arquivoLuta" accept="video/mp4,video/quicktime,video/x-m4v,video/webm" hidden>
+    <form class="busca linha-youtube" id="formYoutube" autocomplete="off">
+      <input id="urlYoutube" type="text" inputmode="url" spellcheck="false"
+             placeholder="…ou cole o link de uma luta no YouTube">
+      <button class="btn btn-azul btn-sm" id="btnYoutube" type="submit">Baixar</button>
+    </form>
     <div id="envio" class="hidden">
       <div class="pbar"><div id="envioBarra"></div></div>
       <div class="pmeta"><span id="envioRotulo">Enviando…</span><span id="envioPct">0%</span></div>
     </div>
-    <p class="nota">Vídeos de <code>data/</code> e <code>data/lutas/</code>. Para lutas muito grandes,
-      copie o arquivo direto para <code>data/lutas/</code> e recarregue. Use o round inteiro, sem cortes de highlight.</p>
+    <p class="nota">Vídeos de <code>data/</code> e <code>data/lutas/</code>. Links do YouTube são baixados
+      para <code>data/lutas/</code> em até 720p. Para lutas muito grandes, copie o arquivo direto para
+      <code>data/lutas/</code> e recarregue. Use o round inteiro, sem cortes de highlight.</p>
 
     <h2 class="passo"><span>2</span> Atleta e round</h2>
     <div class="painel">
@@ -148,6 +154,7 @@
 
       <aside class="col-lateral">
         <div class="painel" id="pResumo"></div>
+        <div class="painel" id="pRadar" data-tetos='{{ tetos_radar|tojson }}'></div>
         <div class="painel" id="pComparacao"></div>
         <div class="painel" id="pAvisos"></div>
         <div class="painel">

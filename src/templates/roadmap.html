@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% block titulo %}Roadmap — Frami 2.0{% endblock %}
+
+{% block head %}
+<style>
+  .rt-wrap { max-width: 1400px; margin: 0 auto; padding: 28px var(--gutter) 80px; }
+  .rt-topo { display: flex; justify-content: space-between; align-items: flex-end;
+             gap: 18px; flex-wrap: wrap; margin-bottom: 14px; }
+  .rt-topo h1 { font-size: 26px; letter-spacing: -.4px; }
+  .rt-sub { color: var(--muted); font-size: 14px; max-width: 640px; margin-top: 4px; }
+  .rt-contagem { display: flex; gap: 16px; flex-wrap: wrap; }
+  .rt-cont { display: inline-flex; align-items: center; gap: 7px; color: var(--fg-2);
+             font-size: 13px; white-space: nowrap; }
+
+  .rt-legend { display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+               color: var(--muted); font-size: 12.5px; margin-bottom: 10px; }
+  .rt-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .rt-legend-sep { width: 1px; height: 14px; background: var(--line-strong); }
+  .rt-dica { color: var(--dim); }
+  .rt-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .rt-dot.done { background: var(--ok); }
+  .rt-dot.parcial { background: var(--warn); }
+  .rt-dot.andamento { background: var(--brand-hi); }
+  .rt-dot.pendente { background: var(--surface-3); border: 1px solid var(--line-strong); }
+
+  .rt-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-lg);
+               background: var(--bg-raise); }
+  .rt-scroll svg { display: block; }
+
+  .rt-lane { fill: var(--dim); font: 600 11px var(--font); letter-spacing: 1.4px; }
+  .rt-aresta { fill: none; stroke: var(--line-strong); stroke-width: 1.6; transition: opacity .18s; }
+  .rt-aresta.opcional { stroke-dasharray: 5 5; }
+  .rt-aresta.forte { stroke: var(--brand-hi); stroke-width: 2.2; }
+  .rt-aresta.apagada { opacity: .08; }
+
+  .rt-no { cursor: pointer; outline: none; transition: opacity .18s; }
+  .rt-no:focus-visible .rt-circ { stroke: var(--brand-hi); stroke-width: 2.4; }
+  .rt-no.apagado { opacity: .16; }
+  .rt-no:hover .rt-titulo { fill: var(--brand-hi); }
+  .rt-circ { stroke: var(--line-strong); stroke-width: 1.5; }
+  .rt-circ.pulse { animation: rt-pulso 1.6s ease-in-out infinite; }
+  @keyframes rt-pulso { 50% { r: 13; } }
+  .rt-check { fill: none; stroke: var(--bg); stroke-width: 2; stroke-linecap: round; }
+  .rt-tag { fill: var(--muted); font: 600 10px var(--mono); letter-spacing: .6px; }
+  .rt-titulo { fill: var(--fg); font: 500 13px var(--font); transition: fill .15s; }
+
+  .rt-painel { margin-top: 18px; background: var(--surface); border: 1px solid var(--line);
+               border-radius: var(--radius-lg); padding: 20px 22px; min-height: 96px; }
+  .rt-painel-vazio { color: var(--muted); font-size: 14px; padding: 8px 0; }
+  .rt-painel h2 { font-size: 19px; margin: 6px 0 8px; }
+  .rt-painel h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px;
+                  color: var(--muted); margin: 16px 0 8px; }
+  .rt-painel p { color: var(--fg-2); font-size: 14px; }
+  .rt-painel-nota { margin-top: 14px; color: var(--dim); font-size: 12px; }
+  .rt-painel-nota code { font-family: var(--mono); color: var(--fg-2); }
+  .rt-painel-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .rt-badge { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 99px; }
+  .rt-badge.st-done { background: rgba(61,220,151,.14); color: var(--ok); }
+  .rt-badge.st-parcial { background: rgba(255,194,71,.14); color: var(--warn); }
+  .rt-badge.st-andamento { background: rgba(75,140,255,.16); color: var(--brand-hi); }
+  .rt-badge.st-pendente { background: var(--surface-2); color: var(--muted); }
+  .rt-badge-tag { font-family: var(--mono); font-size: 11px; color: var(--muted);
+                  border: 1px solid var(--line); border-radius: 4px; padding: 2px 7px; }
+  .rt-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .rt-chip { background: var(--surface-2); border: 1px solid var(--line); color: var(--fg-2);
+             border-radius: 99px; padding: 5px 13px; font-size: 12.5px; cursor: pointer; }
+  .rt-chip:hover { border-color: var(--brand-hi); color: var(--fg); }
+  .rt-chip.st-done { border-color: rgba(61,220,151,.4); }
+</style>
+{% endblock %}
+
+{% block conteudo %}
+<div class="rt-wrap">
+  <div class="rt-topo">
+    <div>
+      <h1>Roadmap</h1>
+      <p class="rt-sub">Árvore de skills do Frami 2.0 — cada nó puxa a linha de quem o destrava.
+        Clique em um nó para ver o detalhe; passe o mouse para iluminar a cadeia.</p>
+    </div>
+    <div class="rt-contagem" id="rtContagem"></div>
+  </div>
+
+  <div class="rt-legend">
+    <span><i class="rt-dot done"></i> pronto</span>
+    <span><i class="rt-dot parcial"></i> parcial</span>
+    <span><i class="rt-dot andamento"></i> em andamento</span>
+    <span><i class="rt-dot pendente"></i> pendente</span>
+    <span class="rt-legend-sep"></span>
+    <span class="rt-dica">← → role a árvore</span>
+  </div>
+
+  <div class="rt-scroll" id="rtScroll">
+    <svg id="rtSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <div class="rt-painel" id="rtPainel">
+    <div class="rt-painel-vazio">Clique em um nó da árvore para ver o detalhe, as dependências e o que ele destrava.</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const NOS = {{ nos | tojson }};
+const LANE_W = 252, ROW_H = 92, PAD_X = 96, PAD_Y = 64;
+const COR = {
+  done:      { fill: "var(--ok)",       rotulo: "pronto" },
+  parcial:   { fill: "var(--warn)",     rotulo: "parcial" },
+  andamento: { fill: "var(--brand-hi)", rotulo: "em andamento" },
+  pendente:  { fill: "var(--surface-3)", rotulo: "pendente" },
+};
+
+const porId = Object.fromEntries(NOS.map(n => [n.id, n]));
+const destrava = {};                      // id -> nós que dependem dele
+NOS.forEach(n => (n.deps || []).forEach(d => (destrava[d] = destrava[d] || []).push(n.id)));
+
+// ---- layout ----
+const maxOrd = Math.max(...NOS.map(n => n.ord));
+const W = LANE_W * {{ LANES | length }} + PAD_X;
+const H = (maxOrd + 1) * ROW_H + PAD_Y;
+const pos = {};
+NOS.forEach(n => { pos[n.id] = { x: PAD_X + n.lane * LANE_W, y: PAD_Y + n.ord * ROW_H }; });
+
+const svg = document.getElementById('rtSvg');
+svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+svg.setAttribute('width', W); svg.setAttribute('height', H);
+
+// título das colunas
+const LANES = {{ LANES | tojson }};
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs) => { const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+
+LANES.forEach((nome, i) => {
+  const t = el('text', { x: PAD_X + i * LANE_W - 14, y: 26, class: 'rt-lane' });
+  t.textContent = nome.toUpperCase();
+  svg.appendChild(t);
+});
+
+// ---- arestas (as dependências puxam a linha) ----
+const arestas = [];
+NOS.forEach(n => (n.deps || []).forEach(dep => {
+  const a = pos[dep], b = pos[n.id];
+  const opcional = dep === 'boxmac';
+  const dx = Math.max(46, Math.abs(b.x - a.x) * 0.42);
+  const path = el('path', {
+    d: `M ${a.x} ${a.y} C ${a.x + dx} ${a.y}, ${b.x - dx} ${b.y}, ${b.x} ${b.y}`,
+    class: 'rt-aresta' + (opcional ? ' opcional' : ''),
+    'data-dep': dep, 'data-no': n.id,
+  });
+  arestas.push(path); svg.appendChild(path);
+}));
+
+// ---- nós ----
+const grupos = {};
+NOS.forEach(n => {
+  const p = pos[n.id];
+  const g = el('g', { class: `rt-no st-${n.status}`, 'data-id': n.id, tabindex: 0 });
+  const c = el('circle', { cx: p.x, cy: p.y, r: 11 });
+  const cor = COR[n.status];
+  if (n.status === 'pendente') { c.setAttribute('class', 'rt-circ pendente'); }
+  else { c.setAttribute('fill', cor.fill); c.setAttribute('class', 'rt-circ'); }
+  if (n.status === 'done') c.classList.add('done');
+  if (n.status === 'andamento') c.classList.add('pulse');
+  g.appendChild(c);
+
+  if (n.status === 'done') {                       // check dentro da bolinha
+    const ch = el('path', { d: `M ${p.x - 5} ${p.y} l 3.5 3.5 l 6 -6.5`,
+                            class: 'rt-check' });
+    g.appendChild(ch);
+  }
+  if (n.status === 'parcial') {                    // meio preenchido
+    g.appendChild(el('circle', { cx: p.x, cy: p.y, r: 5.5, fill: 'var(--warn)' }));
+  }
+
+  const tag = el('text', { x: p.x + 22, y: p.y - 4, class: 'rt-tag' });
+  tag.textContent = `${n.tag} · ${cor.rotulo}`;
+  const tt = el('text', { x: p.x + 22, y: p.y + 13, class: 'rt-titulo' });
+  tt.textContent = n.titulo;
+  g.appendChild(tag); g.appendChild(tt);
+  g.addEventListener('click', () => selecionar(n.id));
+  g.addEventListener('mouseenter', () => iluminar(n.id));
+  g.addEventListener('mouseleave', () => iluminar(null));
+  grupos[n.id] = g; svg.appendChild(g);
+});
+
+// ---- interação ----
+function iluminar(id) {
+  const relacionados = new Set();
+  if (id) {
+    relacionados.add(id);
+    const sobe = (x) => (porId[x].deps || []).forEach(d => { relacionados.add(d); sobe(d); });
+    const desce = (x) => (destrava[x] || []).forEach(d => { relacionados.add(d); desce(d); });
+    sobe(id); desce(id);
+  }
+  Object.entries(grupos).forEach(([nid, g]) =>
+    g.classList.toggle('apagado', id !== null && !relacionados.has(nid)));
+  arestas.forEach(a => {
+    const ativo = id !== null && (a.dataset.dep === id || a.dataset.no === id
+      || (relacionados.has(a.dataset.dep) && relacionados.has(a.dataset.no)));
+    a.classList.toggle('forte', ativo);
+    a.classList.toggle('apagada', id !== null && !ativo);
+  });
+}
+
+function selecionar(id) {
+  const n = porId[id];
+  const deps = (n.deps || []).map(d => porId[d]);
+  const destravaLista = (destrava[id] || []);
+  const chip = (x) => `<button class="rt-chip st-${x.status}" data-id="${x.id}">${x.tag} ${x.titulo}</button>`;
+  document.getElementById('rtPainel').innerHTML = `
+    <div class="rt-painel-head">
+      <span class="rt-badge st-${n.status}">${COR[n.status].rotulo}</span>
+      <span class="rt-badge-tag">${n.tag}</span>
+      <h2>${n.titulo}</h2>
+    </div>
+    <p>${n.desc}</p>
+    ${deps.length ? `<h3>Depende de</h3><div class="rt-chips">${deps.map(chip).join('')}</div>` : ''}
+    ${destravaLista.length ? `<h3>Destrava</h3><div class="rt-chips">${destravaLista.map(i => chip(porId[i])).join('')}</div>` : ''}
+    <p class="rt-painel-nota">Dependências no repo: <code>docs/plano_v2.md</code> ·
+    <code>docs/validacoes_pendentes.md</code></p>`;
+  document.querySelectorAll('.rt-chip').forEach(b =>
+    b.onclick = () => { selecionar(b.dataset.id);
+      const g = grupos[b.dataset.id];
+      g.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+      document.getElementById('rtPainel').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+  iluminar(id);
+}
+
+// contagem no topo
+const SINGULAR = { done: 'pronto', parcial: 'parcial', andamento: 'em andamento', pendente: 'pendente' };
+const PLURAL = { done: 'prontos', parcial: 'parciais', andamento: 'em andamento', pendente: 'pendentes' };
+const conta = {};
+NOS.forEach(n => conta[n.status] = (conta[n.status] || 0) + 1);
+document.getElementById('rtContagem').innerHTML =
+  ['done', 'parcial', 'andamento', 'pendente'].map(s => {
+    const c = conta[s] || 0;
+    return `<span class="rt-cont"><i class="rt-dot ${s}"></i>${c} ${c === 1 ? SINGULAR[s] : PLURAL[s]}</span>`;
+  }).join('');
+</script>
+{% endblock %}
