@@ -22,7 +22,7 @@
     <div>
       <div class="kicker">Modo juiz · replay por pose</div>
       <h1>O que o modelo vê da luta</h1>
-      <p class="sub">Esqueleto dos dois atletas reconstruído a partir dos keypoints do YOLO-pose (12 quadros/s), sem o vídeo.
+      <p class="sub">Esqueleto dos dois atletas reconstruído a partir dos keypoints do YOLO-pose (12 quadros/s), desenhado sobre a transmissão original do round.
       Embaixo, os 4 estados por canto (pré-anotação automática) e cada golpe detectado na ordem em que aconteceu. Clique num golpe para pular até ele.</p>
     </div>
   </div>
@@ -47,12 +47,14 @@
   <div class="replay-grid" style="margin-top:14px">
     <div>
       <div class="cena-wrap">
+        <video id="video" playsinline preload="auto" muted></video>
         <canvas id="cena"></canvas>
         <div class="hud"><span class="relogio" id="relogio">3:00</span><span class="round" id="hudRound">R1</span></div>
         <div class="sem-pose" id="semPose" hidden>sem pose</div>
         <div class="estados-agora" id="estadosAgora"></div>
         <div class="carregando" id="carregando">carregando pose…</div>
       </div>
+      <div class="nota-video" id="notaVideo">Vídeo: transmissão original, só os rounds, sem áudio. Esqueleto e HUD desenhados por cima; sem o vídeo (ou offline) a cena cai no fundo escuro.</div>
       <div class="controles">
         <button class="btn icon primario" id="btnPlay" aria-label="Reproduzir ou pausar">▶</button>
         <button class="btn icon" id="btnVoltar" aria-label="Voltar 5 segundos" title="Voltar 5 s">⟲</button>
@@ -91,7 +93,7 @@
       <div class="card"><div class="rotulo">Golpes (traços)</div><p class="small muted">Pico de velocidade e extensão do punho, com confirmação por quadros e período refratário. O braço acende no replay no instante do golpe. O tipo (jab, direto, cruzado, gancho) só é atribuído quando a trajetória fecha nas regras — por isso muitos golpes aparecem “sem tipo”.</p></div>
     </div>
   </section>
-  <div class="rodape"><span>Frami 2.0 · demonstração estática · dados gerados pelo pipeline local (sem vídeo, só pose)</span><span>Fonte: Jogos Pan-Americanos 2023 · pré-anotação E5 sem revisão humana</span></div>
+  <div class="rodape"><span>Frami 2.0 · demonstração estática · dados gerados pelo pipeline local · vídeo: transmissão original, só os rounds, sem áudio</span><span>Fonte: Jogos Pan-Americanos 2023 · pré-anotação E5 sem revisão humana</span></div>
 </main>
 <script src="replay.js"></script>
 </body>

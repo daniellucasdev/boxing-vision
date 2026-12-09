@@ -21,6 +21,9 @@
   // ---------- canvas com DPR ----------
   const cv = $('#cena'), cx = cv.getContext('2d');
   const tl = $('#timeline'), tx = tl.getContext('2d');
+  // vídeo do round (transmissão original, só o round, sem áudio). Quando existe, é o relógio-mestre.
+  const vid = $('#video');
+  let videoOk = false;
   function ajustar(cvv, cxx) {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = cvv.clientWidth, h = cvv.clientHeight;
@@ -61,9 +64,19 @@
   }
 
   // ---------- carregamento ----------
+  function tocar() {
+    if (t >= n - 1) t = 0;
+    tocando = true; $('#btnPlay').textContent = '❚❚';
+    if (videoOk) { vid.playbackRate = vel; vid.play().catch(() => {}); }
+  }
+  function pausar() { tocando = false; $('#btnPlay').textContent = '▶'; vid.pause(); }
+
   async function carregar() {
     const L = lutas[li], R = L.rounds[ri];
-    $('#carregando').hidden = false; tocando = false; $('#btnPlay').textContent = '▶';
+    $('#carregando').hidden = false; pausar();
+    videoOk = false;
+    if (R.video) { vid.src = R.video; } else { vid.removeAttribute('src'); }
+    vid.load();
     const buf = await (await fetch(`data/${L.nome}/r${R.round}.bin`)).arrayBuffer();
     dados = new Int16Array(buf); n = R.amostras; fpsA = R.fps_amostra; t = 0; eventoAtual = -1;
     evRound = L.eventos.filter((e) => e.t >= R.inicio_s && e.t < R.inicio_s + ROUND_S);
@@ -127,16 +140,30 @@
     if (idx >= 0) { const li_ = ul.querySelector(`li[data-i="${idx}"]`); if (li_) { li_.classList.add('atual'); ul.scrollTop = li_.offsetTop - ul.clientHeight / 2; } }
   }
 
-  function irPara(amostra) { t = Math.max(0, Math.min(n - 1, amostra * fpsA)); quadro(); }
+  function irPara(amostra) {
+    t = Math.max(0, Math.min(n - 1, amostra * fpsA)); quadro();
+    if (videoOk) vid.currentTime = Math.min(t / fpsA, Math.max(0, (vid.duration || ROUND_S) - 0.05));
+  }
+  vid.addEventListener('canplay', () => {
+    if (videoOk) return;                       // canplay também dispara depois de cada seek: só a 1ª vez inicializa
+    videoOk = true; vid.playbackRate = vel;
+    vid.currentTime = Math.min(t / fpsA, Math.max(0, (vid.duration || ROUND_S) - 0.05));
+    if (tocando) vid.play().catch(() => {});
+    quadro();
+  });
+  vid.addEventListener('error', () => { videoOk = false; quadro(); });
+  vid.addEventListener('ended', () => { if (tocando) { t = n - 1; pausar(); quadro(); } });
 
   // ---------- desenho ----------
   function quadro() {
     const [W, H] = ajustar(cv, cx);
     cx.clearRect(0, 0, W, H);
-    // piso do ringue: leve grade em perspectiva, só pra dar chão
-    cx.strokeStyle = 'rgba(150,175,230,.06)'; cx.lineWidth = 1;
-    for (let i = 1; i < 6; i++) { const y = H * 0.5 + (H * 0.5) * (i / 6) ** 1.6; cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke(); }
-    cx.strokeStyle = 'rgba(150,175,230,.09)'; cx.beginPath(); cx.ellipse(W / 2, H * 0.78, W * 0.42, H * 0.17, 0, 0, Math.PI * 2); cx.stroke();
+    if (!videoOk) {
+      // sem vídeo: piso do ringue estilizado, leve grade em perspectiva, só pra dar chão
+      cx.strokeStyle = 'rgba(150,175,230,.06)'; cx.lineWidth = 1;
+      for (let i = 1; i < 6; i++) { const y = H * 0.5 + (H * 0.5) * (i / 6) ** 1.6; cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke(); }
+      cx.strokeStyle = 'rgba(150,175,230,.09)'; cx.beginPath(); cx.ellipse(W / 2, H * 0.78, W * 0.42, H * 0.17, 0, 0, Math.PI * 2); cx.stroke();
+    }
 
     const a = Math.min(n - 1, Math.floor(t));
     const tl_ = t / fpsA;
@@ -213,21 +240,30 @@
   }
 
   // ---------- loop ----------
+  // O relógio do replay é sempre este (rAF); o vídeo é escravizado: corrigido só quando diverge
+  // mais de 0,35 s, no máximo a cada 500 ms e nunca no meio de um seek. Num navegador normal a
+  // divergência fica em ~0; se o decoder travar, o replay segue e o vídeo é puxado de volta depois.
+  let ultimaCorrecao = 0;
   function laco(ts) {
     if (tocando) {
-      if (ultimoTs != null) { t += ((ts - ultimoTs) / 1000) * fpsA * vel; if (t >= n - 1) { t = n - 1; tocando = false; $('#btnPlay').textContent = '▶'; } }
+      if (ultimoTs != null) t += ((ts - ultimoTs) / 1000) * fpsA * vel;
+      if (t >= n - 1) { t = n - 1; pausar(); }
+      if (videoOk && !vid.seeking && ts - ultimaCorrecao > 500 && Math.abs(vid.currentTime - t / fpsA) > 0.35) {
+        vid.currentTime = Math.min(t / fpsA, Math.max(0, (vid.duration || ROUND_S) - 0.05));
+        ultimaCorrecao = ts;
+      }
       quadro();
     }
     ultimoTs = ts; requestAnimationFrame(laco);
   }
 
   // ---------- controles ----------
-  $('#btnPlay').addEventListener('click', () => { if (t >= n - 1) t = 0; tocando = !tocando; $('#btnPlay').textContent = tocando ? '❚❚' : '▶'; });
+  $('#btnPlay').addEventListener('click', () => { if (tocando) pausar(); else tocar(); });
   $('#btnVoltar').addEventListener('click', () => irPara(t / fpsA - 5));
-  $('#selVel').addEventListener('click', (ev) => { const b = ev.target.closest('.btn'); if (!b) return; vel = +b.dataset.v; $('#selVel').querySelectorAll('.btn').forEach((x) => x.classList.toggle('ativo', x === b)); });
+  $('#selVel').addEventListener('click', (ev) => { const b = ev.target.closest('.btn'); if (!b) return; vel = +b.dataset.v; vid.playbackRate = vel; $('#selVel').querySelectorAll('.btn').forEach((x) => x.classList.toggle('ativo', x === b)); });
   $('#selRound').addEventListener('click', (ev) => { const b = ev.target.closest('.btn'); if (!b) return; ri = +b.dataset.r; carregar(); });
   $('#selLuta').addEventListener('change', (ev) => { li = +ev.target.value; ri = 0; carregar(); });
-  const arrastar = (evv) => { const r = tl.getBoundingClientRect(); const x = Math.max(0, Math.min(1, (evv.clientX - r.left) / r.width)); t = x * ROUND_S * fpsA; t = Math.min(t, n - 1); quadro(); };
+  const arrastar = (evv) => { const r = tl.getBoundingClientRect(); const x = Math.max(0, Math.min(1, (evv.clientX - r.left) / r.width)); irPara(x * ROUND_S); };
   let arrastando = false;
   tl.addEventListener('pointerdown', (evv) => { arrastando = true; tl.setPointerCapture(evv.pointerId); arrastar(evv); });
   tl.addEventListener('pointermove', (evv) => { if (arrastando) arrastar(evv); });

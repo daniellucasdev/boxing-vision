@@ -2,3 +2,5 @@
 .DS_Store
 .vercel
 .env*
+# vídeos dos rounds: copyright de transmissão — entram só no deploy (CLI), nunca no git
+data/**/*.mp4
