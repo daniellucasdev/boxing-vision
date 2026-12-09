@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Replay — Frami 2.0</title>
+<meta name="description" content="Replay da luta a partir da pose detectada: esqueleto dos dois atletas, estados por canto e golpes na timeline.">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="replay.css">
+</head>
+<body>
+<nav class="nav">
+  <a class="logo" href="index.html"><span class="mark"></span>Frami <span>2.0</span></a>
+  <a class="item" href="index.html">Início</a>
+  <a class="item ativo" href="replay.html">Replay</a>
+  <a class="item" href="perfis.html">Perfis</a>
+  <a class="item" href="dados.html">Dados e validação</a>
+  <div class="dir"><span class="tag-demo">demonstração</span></div>
+</nav>
+<main>
+  <div class="cab">
+    <div>
+      <div class="kicker">Modo juiz · replay por pose</div>
+      <h1>O que o modelo vê da luta</h1>
+      <p class="sub">Esqueleto dos dois atletas reconstruído a partir dos keypoints do YOLO-pose (12 quadros/s), sem o vídeo.
+      Embaixo, os 4 estados por canto (pré-anotação automática) e cada golpe detectado na ordem em que aconteceu. Clique num golpe para pular até ele.</p>
+    </div>
+  </div>
+
+  <div class="seletor">
+    <select class="luta" id="selLuta" aria-label="Luta"></select>
+    <div class="seg" id="selRound" role="group" aria-label="Round">
+      <button class="btn ativo" data-r="0">Round 1</button>
+      <button class="btn" data-r="1">Round 2</button>
+      <button class="btn" data-r="2">Round 3</button>
+    </div>
+    <div class="legenda">
+      <span><i class="sw vermelho"></i>Vermelho</span>
+      <span><i class="sw azul"></i>Azul</span>
+      <span><i class="sw ataque"></i>ataque</span>
+      <span><i class="sw defesa"></i>defesa</span>
+      <span><i class="sw deslocamento"></i>deslocamento</span>
+      <span><i class="sw pausa"></i>pausa</span>
+    </div>
+  </div>
+
+  <div class="replay-grid" style="margin-top:14px">
+    <div>
+      <div class="cena-wrap">
+        <canvas id="cena"></canvas>
+        <div class="hud"><span class="relogio" id="relogio">3:00</span><span class="round" id="hudRound">R1</span></div>
+        <div class="sem-pose" id="semPose" hidden>sem pose</div>
+        <div class="estados-agora" id="estadosAgora"></div>
+        <div class="carregando" id="carregando">carregando pose…</div>
+      </div>
+      <div class="controles">
+        <button class="btn icon primario" id="btnPlay" aria-label="Reproduzir ou pausar">▶</button>
+        <button class="btn icon" id="btnVoltar" aria-label="Voltar 5 segundos" title="Voltar 5 s">⟲</button>
+        <span class="rotulo-ctl">espaço = play · ← → = ±2 s · 1 2 3 = round</span>
+        <div class="vel"><span class="rotulo-ctl">velocidade</span>
+          <div class="seg" id="selVel">
+            <button class="btn" data-v="0.25">¼×</button>
+            <button class="btn" data-v="0.5">½×</button>
+            <button class="btn ativo" data-v="1">1×</button>
+            <button class="btn" data-v="2">2×</button>
+          </div>
+        </div>
+      </div>
+      <div class="tl-wrap">
+        <div class="tl-cab"><span>Estados por canto (faixas) e golpes detectados (traços) · clique ou arraste para navegar</span><span class="mono" id="tlTempo">0:00 / 3:00</span></div>
+        <canvas id="timeline"></canvas>
+      </div>
+    </div>
+
+    <aside class="painel">
+      <div class="cartao-canto v" id="cartaoV"></div>
+      <div class="cartao-canto a" id="cartaoA"></div>
+      <div class="eventos">
+        <div class="cab-e"><span>Golpes detectados no round</span><span class="mono" id="nEventos"></span></div>
+        <ul id="listaEventos"></ul>
+      </div>
+    </aside>
+  </div>
+
+  <section class="bloco">
+    <h2>Como ler esta tela</h2>
+    <p class="lead">O replay é a entrada do modo juiz: sobre ele o analista confirma ou corrige o que o automático marcou. Nesta demonstração tudo vem do pipeline rodado nas duas lutas do Pan 2023, sem revisão humana.</p>
+    <div class="grid grid-3">
+      <div class="card"><div class="rotulo">Esqueleto</div><p class="small muted">17 keypoints por atleta (COCO), identidade pela cor do canto. Quando a pose não fecha (corte de câmera, oclusão, clinch) o atleta some por um instante e o aviso “sem pose” acende — a detecção não é interpolada.</p></div>
+      <div class="card"><div class="rotulo">Estados (faixas coloridas)</div><p class="small muted">Deslocamento, ataque, defesa e pausa (parada + clinch), mutuamente exclusivos, por regras sobre a pose e a distância entre os atletas. É a <b>pré-anotação</b> da E5: o ponto de partida que o juiz humano ajusta.</p></div>
+      <div class="card"><div class="rotulo">Golpes (traços)</div><p class="small muted">Pico de velocidade e extensão do punho, com confirmação por quadros e período refratário. O braço acende no replay no instante do golpe. O tipo (jab, direto, cruzado, gancho) só é atribuído quando a trajetória fecha nas regras — por isso muitos golpes aparecem “sem tipo”.</p></div>
+    </div>
+  </section>
+  <div class="rodape"><span>Frami 2.0 · demonstração estática · dados gerados pelo pipeline local (sem vídeo, só pose)</span><span>Fonte: Jogos Pan-Americanos 2023 · pré-anotação E5 sem revisão humana</span></div>
+</main>
+<script src="replay.js"></script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dados e validação — Frami 2.0</title>
+<meta name="description" content="Base MHdS, auditoria, evidência para as definições em aberto, validações do ambiente e dos inícios de round, e as limitações conhecidas.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<nav class="nav">
+  <a class="logo" href="index.html"><span class="mark"></span>Frami <span>2.0</span></a>
+  <a class="item" href="index.html">Início</a>
+  <a class="item" href="replay.html">Replay</a>
+  <a class="item" href="perfis.html">Perfis</a>
+  <a class="item ativo" href="dados.html">Dados e validação</a>
+  <div class="dir"><span class="tag-demo">demonstração</span></div>
+</nav>
+<main>
+  <div class="cab">
+    <div>
+      <div class="kicker">Base · auditoria · validações</div>
+      <h1>O que está por trás dos números</h1>
+      <p class="sub">Tudo o que as outras páginas mostram sai destes dados. Aqui ficam a base de referência, o que a auditoria encontrou, o que a base responde sobre as definições ainda em aberto, e as validações já feitas — com o limite de cada uma.</p>
+    </div>
+  </div>
+
+  <section class="bloco" style="margin-top:8px">
+    <h2>Base MHdS (anotação manual, v1.0)</h2>
+    <p class="lead">Planilha anotada à mão com cronômetro, por atleta × round: tempos dos 4 estados, contagem de ações, direção do deslocamento, golpes por tipo e desfecho. É a referência dos percentis e o gabarito das avaliações.</p>
+    <div class="grid grid-4">
+      <div class="card"><div class="rotulo">Rounds 2023–24</div><div class="valor">786</div><div class="nota">Olímpiadas e Pan, com tempos e contagens.</div></div>
+      <div class="card"><div class="rotulo">Rounds Tóquio 2020</div><div class="valor">248</div><div class="nota">Só tempos, sem contagem de ações.</div></div>
+      <div class="card"><div class="rotulo">Referência dos percentis</div><div class="valor">188</div><div class="nota">Masculino Pesado, sem cópias nem rounds fora de 175–185 s.</div></div>
+      <div class="card"><div class="rotulo">Ruído entre anotadores</div><div class="valor">2,2<small>s · mediana</small></div><div class="nota">Diferença de t_pausa entre os dois atletas do mesmo round; p90 7,9 s. É o teto de precisão que o automático pode ter.</div></div>
+    </div>
+  </section>
+
+  <section class="bloco">
+    <h2>Auditoria da base (B1/B2)</h2>
+    <p class="lead">Antes de comparar qualquer coisa com a base, olhamos a própria base. Nada foi apagado: as linhas estão marcadas na coluna <code>duplicata</code> e a decisão de corrigir na origem é do dono da base.</p>
+    <div class="tabela"><table>
+      <thead><tr><th>Achado</th><th class="num">Ocorrências</th><th>Exemplo</th></tr></thead>
+      <tbody>
+        <tr><td>Rounds copiados (linha idêntica colada em outro round)</td><td class="num">10 pares · 19 linhas</td><td>Jalolov R2 = R3; Khyzhniak R1 <i>e</i> R2 de Dusmatov; mais três no feminino</td></tr>
+        <tr><td>Uma luta partida em dois <code>luta_id</code></td><td class="num">1</td><td>Final Pesado: <code>luta_id</code> 2 e 3 são a mesma luta com grafia diferente</td></tr>
+        <tr><td>Grafias diferentes do mesmo atleta</td><td class="num">16 grupos</td><td>“Marco Alonso” = Verde; “Mundyk” = Muydinkhujaev</td></tr>
+        <tr><td>Grafias diferentes do mesmo país</td><td class="num">18 grupos</td><td>Cazaquistão/Kazaquistão; USA/Usa/EUA; Tijiquistão em três formas</td></tr>
+      </tbody>
+    </table></div>
+    <p class="small muted" style="margin-top:10px">Regra que sai daqui: agregado, percentil ou comparação contra a base exclui linhas com <code>duplicata</code> e rounds fora de 175–185 s — sem isso um atleta com rounds copiados vale dobrado.</p>
+  </section>
+
+  <section class="bloco">
+    <h2>O que a base responde sobre as definições em aberto (D1–D4)</h2>
+    <p class="lead">Quatro definições do protocolo ainda precisam de decisão humana. Em vez de opinar, medimos como a v1.0 as tratava na prática.</p>
+    <div class="tabela"><table>
+      <thead><tr><th>Pergunta</th><th>O que a base mostra</th><th>Consequência</th></tr></thead>
+      <tbody>
+        <tr><td>D2 · Existe estado cronometrado sem nenhuma ação marcada?</td><td>Em 786 rounds, nunca: todo tempo em defesa ou ataque vem com contagem &gt; 0.</td><td>A v1.0 não cronometrou “defesa parada”. O automático precisa se decidir — hoje marca trechos de defesa sem ação, e avisa.</td></tr>
+        <tr><td>D4 · Os dois atletas do round eram anotados juntos?</td><td>t_pausa idêntico nos dois em só 5% dos rounds (21/390); |Δ| mediana 2,2 s, p90 7,9 s.</td><td>Eram anotados de forma independente. Esse é o ruído humano — e o erro do automático em pausa (~15 s) está acima dele.</td></tr>
+        <tr><td>D4 · Mesmo eventos, tempos diferentes?</td><td>n_pausa igual nos dois em 67%; n_clinch em 37%.</td><td>Os anotadores viam as mesmas paradas, mas cronometravam diferente. Reproduzir a independência é o que mantém a referência comparável.</td></tr>
+        <tr><td>D1/D3 · Guarda conta como ação? Copiar pausa do outro atleta?</td><td>A base não distingue — fica pra decisão do grupo.</td><td>Aberto. A evidência acima está colada no formulário para a reunião.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="bloco">
+    <h2>Validações já feitas</h2>
+    <div class="grid grid-2">
+      <div class="card"><h3 style="margin-bottom:8px">P12 · início dos rounds pelo relógio do placar</h3>
+        <table style="font-size:13.5px"><thead><tr><th>Luta</th><th class="num">Real</th><th class="num">Estimado</th><th class="num">Erro</th></tr></thead><tbody>
+          <tr><td>La Cruz × Keno · R1</td><td class="num">49,0 s</td><td class="num">54,0 s</td><td class="num">+5,0</td></tr>
+          <tr><td>La Cruz × Keno · R2</td><td class="num">289,2 s</td><td class="num">290,0 s</td><td class="num">+0,8</td></tr>
+          <tr><td>La Cruz × Keno · R3</td><td class="num">529,3 s</td><td class="num">530,0 s</td><td class="num">+0,7</td></tr>
+          <tr><td>Edwards × Arzola · R1</td><td class="num">153,3 s</td><td class="num">157,2 s</td><td class="num">+3,9</td></tr>
+          <tr><td>Edwards × Arzola · R2</td><td class="num">393,4 s</td><td class="num">394,4 s</td><td class="num">+1,0</td></tr>
+          <tr><td>Edwards × Arzola · R3</td><td class="num">637,7 s</td><td class="num">641,6 s</td><td class="num">+3,9</td></tr>
+        </tbody></table>
+        <div class="nota">Sem OCR: acha o bloco do dígito dos segundos pela periodicidade de 1 Hz e marca o round pelo trecho de tick denso. O +5 s do R1 é o gráfico entrando depois do gongo. Tóquio 2020 (sem gabarito): 2 de 3 — replay esconde o relógio.</div></div>
+      <div class="card"><h3 style="margin-bottom:8px">A1 · ambiente reprodutível</h3>
+        <table style="font-size:13.5px"><tbody>
+          <tr><td>Versões travadas</td><td class="num">69 pacotes</td></tr>
+          <tr><td>Python</td><td class="num">3.11</td></tr>
+          <tr><td>Base convertida</td><td class="num">byte a byte idêntica</td></tr>
+          <tr><td>Mesmo clipe, dois ambientes</td><td class="num">13 × 11 golpes</td></tr>
+          <tr><td>7 rotas da interface</td><td class="num">200</td></tr>
+        </tbody></table>
+        <div class="nota">Keypoints mudam entre torch/ultralytics/OpenCV; o número da dissertação só se reproduz com o lock.</div></div>
+    </div>
+  </section>
+
+  <section class="bloco">
+    <h2>Limitações conhecidas</h2>
+    <div class="tabela"><table>
+      <thead><tr><th>Onde</th><th>Limitação</th><th>Próximo passo</th></tr></thead>
+      <tbody>
+        <tr><td>Estados e perfis</td><td>Pré-anotação automática sem revisão humana; retrato de uma luta por atleta.</td><td>Revisão no modo juiz; mais lutas por atleta.</td></tr>
+        <tr><td>Desfecho do golpe</td><td>pct_acerto ~4%, dominado por falsos “errou”.</td><td>P15: gabarito humano por luta no /golpes.</td></tr>
+        <tr><td>Direção do deslocamento</td><td>Medida em ~12% do tempo nesta transmissão (640×360).</td><td>Fontes em resolução maior; P11 em outras lutas da base.</td></tr>
+        <tr><td>Pausa</td><td>Erro ~15 s por round, acima do ruído humano.</td><td>P10: advertências do árbitro e clinch em close.</td></tr>
+        <tr><td>Início dos rounds</td><td>Perde round escondido por replay; precisa de relógio no placar.</td><td>Usar como pré-marcação; conferir sempre.</td></tr>
+        <tr><td>Vídeos</td><td>Paris 2024 não está no YouTube oficial; há re-upload sem placar e até videogame com título falso.</td><td>Extrair um frame e olhar antes de registrar.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <div class="rodape"><span>Frami 2.0 · demonstração estática · números de docs/auditoria_base.md, docs/evidencia_definicoes.md e docs/validacoes_pendentes.md</span><span>Projeto de mestrado</span></div>
+</main>
+</body>
+</html>

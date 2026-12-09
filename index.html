@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frami 2.0 — análise automática de boxe olímpico</title>
+<meta name="description" content="Frami 2.0 lê a luta pela pose dos atletas e produz, por atleta e por round, os estados, os golpes e o perfil de estilo — a mesma planilha da base anotada à mão, sem cronômetro.">
+<link rel="stylesheet" href="app.css">
+<style>
+  .hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  @media (max-width: 980px) { .hero { grid-template-columns: 1fr; } }
+  .hero h1 { font-size: clamp(30px, 3.6vw, 44px); letter-spacing: -.02em; }
+  .hero .sub { font-size: 17px; color: var(--fg-2); margin-top: 14px; max-width: 60ch; }
+  .hero .acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero .legenda { margin-top: 18px; }
+  .planilha { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; font-size: 12.5px; }
+  .planilha .titulo-p { padding: 10px 14px; border-bottom: 1px solid var(--line); color: var(--muted); font-family: var(--mono); font-size: 12px; display: flex; justify-content: space-between; }
+  .planilha table th { font-size: 11px; padding: 7px 10px; }
+  .planilha table td { padding: 7px 10px; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .planilha table th { white-space: nowrap; }
+  .planilha table td:first-child { font-family: var(--sans); }
+  .estados-quatro { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 800px) { .estados-quatro { grid-template-columns: repeat(2, 1fr); } }
+  .estado-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 14px 16px; }
+  .estado-card .tit { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .estado-card p { font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.45; }
+  .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 800px) { .duas { grid-template-columns: 1fr; } }
+  .lista { margin: 10px 0 0; padding-left: 18px; font-size: 14px; color: var(--fg-2); }
+  .lista li { margin: 5px 0; }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="logo" href="index.html"><span class="mark"></span>Frami <span>2.0</span></a>
+  <a class="item ativo" href="index.html">Início</a>
+  <a class="item" href="replay.html">Replay</a>
+  <a class="item" href="perfis.html">Perfis</a>
+  <a class="item" href="dados.html">Dados e validação</a>
+  <div class="dir"><span class="tag-demo">demonstração</span></div>
+</nav>
+<main>
+  <div class="hero">
+    <div>
+      <div class="kicker">Frami 2.0 · visão computacional para boxe olímpico</div>
+      <h1>Da luta à planilha, sem cronômetro na mão.</h1>
+      <p class="sub">O Frami lê a transmissão pela <b>pose</b> dos dois atletas e produz, para cada atleta em cada round, o que a base anotada à mão (MHdS) registrou com cronômetro: quanto tempo em cada estado, pra onde o atleta se desloca, quantos golpes e de que tipo, e o retrato de estilo com percentil contra a base.</p>
+      <div class="acoes">
+        <a class="btn primario grande" href="replay.html">Ver o replay por pose</a>
+        <a class="btn grande" href="perfis.html">Comparar os 4 perfis</a>
+        <a class="btn grande" href="dados.html">Dados e validação</a>
+      </div>
+      <div class="legenda" style="margin-top:22px">
+        <span><i class="sw deslocamento"></i>deslocamento</span>
+        <span><i class="sw ataque"></i>ataque</span>
+        <span><i class="sw defesa"></i>defesa</span>
+        <span><i class="sw pausa"></i>pausa (parada + clinch)</span>
+      </div>
+    </div>
+    <div class="planilha">
+      <div class="titulo-p"><span>saída por atleta × round</span><span>mesmas colunas da base v1.0</span></div>
+      <table>
+        <thead><tr><th>Round</th><th class="num">desloc. (s)</th><th class="num">ataque (s)</th><th class="num">defesa (s)</th><th class="num">pausa (s)</th><th class="num">ataques</th><th class="num">atak/min</th></tr></thead>
+        <tbody>
+          <tr><td>La Cruz · R1</td><td class="num">101,6</td><td class="num">34,0</td><td class="num">10,9</td><td class="num">33,5</td><td class="num">74</td><td class="num">24,7</td></tr>
+          <tr><td>La Cruz · R2</td><td class="num">100,0</td><td class="num">23,3</td><td class="num">13,7</td><td class="num">43,0</td><td class="num">52</td><td class="num">17,3</td></tr>
+          <tr><td>La Cruz · R3</td><td class="num">100,9</td><td class="num">36,1</td><td class="num">12,1</td><td class="num">30,9</td><td class="num">74</td><td class="num">24,7</td></tr>
+          <tr><td>Keno · R1</td><td class="num">100,2</td><td class="num">32,4</td><td class="num">13,9</td><td class="num">33,5</td><td class="num">73</td><td class="num">24,3</td></tr>
+        </tbody>
+      </table>
+      <div style="padding:9px 14px;border-top:1px solid var(--line);color:var(--dim);font-size:11.5px">Exemplo real da pré-anotação E5 (La Cruz × Keno, Final 92 kg, Pan 2023). Os tempos somam 180 s porque os 4 estados são mutuamente exclusivos.</div>
+    </div>
+  </div>
+
+  <div class="grid grid-4" style="margin-top:36px">
+    <div class="card"><div class="rotulo">Base de referência (anotação manual)</div><div class="valor">786<small>rounds</small></div><div class="nota">MHdS 2023–24, Olímpiadas e Pan · +248 rounds de Tóquio 2020 só com tempos. É o gabarito contra o qual o automático é medido.</div></div>
+    <div class="card"><div class="rotulo">Processado pelo pipeline</div><div class="valor">2<small>lutas · 6 rounds</small></div><div class="nota">Finais do Pan 2023 (92 kg e +92 kg), 56 mil quadros de pose, cobertura de 78–99% por round.</div></div>
+    <div class="card"><div class="rotulo">Golpes detectados</div><div class="valor">1.432</div><div class="nota">657 em La Cruz × Keno e 775 em Edwards × Arzola. Detecção sem gabarito humano ainda — o número é do detector, não a verdade.</div></div>
+    <div class="card"><div class="rotulo">Início dos rounds, automático</div><div class="valor">≤ 5<small>s de erro</small></div><div class="nota">6 dos 6 rounds nas duas lutas, lendo o tique do relógio do placar sem OCR. Pré-marcação: o juiz confere e ajusta.</div></div>
+  </div>
+
+  <section class="bloco">
+    <h2>Os quatro estados</h2>
+    <p class="lead">Tudo o que o Frami mede nasce de uma decisão por quadro: em que estado está cada atleta. Os estados são mutuamente exclusivos e somam o round inteiro — igual ao protocolo da base.</p>
+    <div class="estados-quatro">
+      <div class="estado-card"><div class="tit"><i class="sw deslocamento"></i>Deslocamento</div><p>Movimento do corpo entre ataques, com direção (frente, trás, lateral) medida pela velocidade dos tornozelos e do eixo entre os atletas.</p></div>
+      <div class="estado-card"><div class="tit"><i class="sw ataque"></i>Ataque</div><p>Trecho em curso enquanto houve golpe. Cada golpe é um pico de velocidade e extensão do punho, confirmado em quadros vizinhos; o tipo vem da trajetória do braço.</p></div>
+      <div class="estado-card"><div class="tit"><i class="sw defesa"></i>Defesa</div><p>Bloqueio, esquiva ou guarda diante do golpe do outro — a distância e a reação do corpo do outro atleta.</p></div>
+      <div class="estado-card"><div class="tit"><i class="sw pausa"></i>Pausa</div><p>Parada e clinch: os dois sem ação e próximos. É onde o automático mais erra hoje e o próximo alvo de trabalho.</p></div>
+    </div>
+  </section>
+
+  <section class="bloco">
+    <h2>Como a luta vira número</h2>
+    <p class="lead">Cada etapa é determinística e roda em local: nenhuma etapa de medição passa por modelo de linguagem. O Claude só escreve o texto do perfil a partir dos números prontos.</p>
+    <div class="pipeline">
+      <div class="etapa"><div class="n">01</div><h3>Vídeo</h3><p>Transmissão completa, link do YouTube ou arquivo.</p><div class="como">yt-dlp · H.264 720p</div></div>
+      <div class="etapa"><div class="n">02</div><h3>Pose</h3><p>17 keypoints por pessoa, 30 quadros/s, com tracking.</p><div class="como">YOLO11n-pose</div></div>
+      <div class="etapa"><div class="n">03</div><h3>Identidade</h3><p>Quem é quem pela cor do canto (vermelho/azul), sobrevivendo a cortes de câmera.</p><div class="como">cor do canto + cortes</div></div>
+      <div class="etapa"><div class="n">04</div><h3>Estados</h3><p>Deslocamento, ataque, defesa ou pausa a cada instante, por regras sobre a pose e a distância.</p><div class="como">regras · pré-anotação E5</div></div>
+      <div class="etapa"><div class="n">05</div><h3>Golpes e desfecho</h3><p>Velocidade e extensão do punho → golpe; trajetória → jab, direto, cruzado ou gancho; contato → cabeça, tórax, bloqueado ou errou.</p><div class="como">regras sobre a pose</div></div>
+      <div class="etapa"><div class="n">06</div><h3>Perfil</h3><p>Métricas por round, percentil contra a base e relatório em texto.</p><div class="como">percentis · Claude só redige</div></div>
+    </div>
+  </section>
+
+  <section class="bloco">
+    <h2>O que já está verificado e o que é preliminar</h2>
+    <p class="lead">Separamos de propósito. À esquerda, números medidos contra gabarito; à direita, o que o automático produz mas nenhum humano confirmou.</p>
+    <div class="duas">
+      <div class="card"><h3 style="margin-bottom:4px">Verificado</h3>
+        <ul class="lista">
+          <li><b>Início dos rounds</b>: 6/6 com erro ≤ 5 s nas duas lutas com gabarito (Tóquio: 2/3, replay esconde o relógio).</li>
+          <li><b>Ambiente reprodutível</b>: 69 versões travadas; o mesmo clipe dá 13 × 11 golpes em dois ambientes — por isso o lock.</li>
+          <li><b>Base auditada</b>: 19 rounds copiados em 10 pares, uma final partida em dois, 16 grafias de atleta e 18 de país — marcados, nada apagado.</li>
+          <li><b>O que a base responde</b>: a v1.0 nunca cronometrou estado sem ação (0 em 786) e anotava os dois atletas de forma independente (pausa difere em mediana 2,2 s entre eles).</li>
+        </ul></div>
+      <div class="card"><h3 style="margin-bottom:4px">Preliminar</h3>
+        <ul class="lista">
+          <li><b>Estados e perfis</b> vêm da pré-anotação automática, sem revisão humana: são o rascunho que o juiz corrige no modo replay.</li>
+          <li><b>Desfecho do golpe</b>: o percentual de acerto está em ~4%, dominado por falsos “errou” — não exibido.</li>
+          <li><b>Direção do deslocamento</b> só é medida em ~12% do tempo nessa fonte: mobilidade e pressão ainda não se leem.</li>
+          <li><b>Pausa</b>: erro de ~15 s por round, acima do ruído entre anotadores (p90 7,9 s) — prioridade seguinte.</li>
+        </ul></div>
+    </div>
+  </section>
+  <div class="rodape"><span>Frami 2.0 · demonstração estática · sem vídeo de luta, sem backend: só os dados gerados pelo pipeline local</span><span>Projeto de mestrado · dados do Jogos Pan-Americanos 2023</span></div>
+</main>
+</body>
+</html>

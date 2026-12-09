@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfis — Frami 2.0</title>
+<meta name="description" content="Perfil de estilo por atleta: métricas por round, percentil contra a base MHdS e relatório em texto.">
+<link rel="stylesheet" href="app.css">
+<style>
+  .perfis-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  @media (max-width: 1100px) { .perfis-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .perfis-grid { grid-template-columns: 1fr; } }
+  .perfil { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
+  .perfil .topo { padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
+  .perfil .topo h3 { font-size: 17px; }
+  .perfil .topo .quem { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+  .rotulos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; min-height: 26px; }
+  .rotulo-chip { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--brand-deep); color: #fff; border: 1px solid var(--brand); }
+  .rotulo-chip.sem { background: transparent; color: var(--dim); border-color: var(--line-strong); font-weight: 500; }
+  .evidencia { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  .metricas { padding: 6px 16px 10px; }
+  .metrica { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 7px 0; border-bottom: 1px solid rgba(150,175,230,.07); }
+  .metrica:last-child { border-bottom: 0; }
+  .metrica .nome { font-size: 12.5px; color: var(--muted); }
+  .metrica .valor { font-family: var(--mono); font-size: 14px; text-align: right; }
+  .metrica .valor small { color: var(--dim); font-size: 11px; margin-left: 3px; }
+  .barra { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: var(--surface-3); position: relative; margin-top: 3px; }
+  .barra i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--brand-hi); }
+  .barra b { position: absolute; top: -1px; width: 2px; height: 7px; background: #fff; border-radius: 1px; }
+  .p { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); font-family: var(--mono); }
+  .rounds-t { padding: 4px 16px 12px; }
+  .rounds-t table { font-size: 12.5px; }
+  .rounds-t th, .rounds-t td { padding: 5px 6px; }
+  .perfil details.resumo { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+  .perfil .relatorio { font-size: 13px; }
+  .ref { font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="logo" href="index.html"><span class="mark"></span>Frami <span>2.0</span></a>
+  <a class="item" href="index.html">Início</a>
+  <a class="item" href="replay.html">Replay</a>
+  <a class="item ativo" href="perfis.html">Perfis</a>
+  <a class="item" href="dados.html">Dados e validação</a>
+  <div class="dir"><span class="tag-demo">demonstração</span></div>
+</nav>
+<main>
+  <div class="cab">
+    <div>
+      <div class="kicker">E7 · perfil de estilo</div>
+      <h1>Quatro atletas, lado a lado</h1>
+      <p class="sub">Métricas do §5 do plano por atleta × round, com percentil contra a base MHdS (mesmo sexo e categoria, rounds sem cópia).
+      Cada rótulo de estilo sai de uma regra e vem com o número que o acionou. O texto é escrito pelo modelo de linguagem <b>só a partir dos números</b> — ele nunca mede.</p>
+    </div>
+  </div>
+
+  <div class="aviso" style="margin-bottom:14px"><strong>Retrato preliminar.</strong> Os números vêm da pré-anotação automática (E5) de uma luta por atleta — nenhum juiz humano revisou. A direção do deslocamento só é medida em ~12% do tempo, então mobilidade e pressão não se leem ainda; o percentual de acerto não é mostrado porque está dominado por falsos “errou” (~4%). Compare formas, não casas decimais.</div>
+  <div class="ref" id="ref"></div>
+  <div class="perfis-grid" id="grade"></div>
+
+  <section class="bloco">
+    <h2>De onde vêm os percentis</h2>
+    <p class="lead">A base MHdS (anotação manual v1.0) tem 786 rounds de 2023–24 (Olímpiadas e Pan). Para cada atleta, a referência é o recorte de mesmo sexo e categoria sem as linhas copiadas nem rounds fora de 175–185 s — no caso dos quatro acima, <span class="mono">188</span> rounds de Masculino Pesado. Percentil <span class="mono">p52</span> significa “melhor que 52% dos rounds da referência”. Onde a métrica não existe na base (golpes por sequência, por exemplo), aparece “sem referência” em vez de um número inventado.</p>
+  </section>
+  <div class="rodape"><span>Frami 2.0 · demonstração estática · perfis em outputs/perfis/*.json, relatórios em docs/perfis/*.md</span><span>Fonte: Jogos Pan-Americanos 2023 · pré-anotação E5 sem revisão humana</span></div>
+</main>
+<script src="perfis.js"></script>
+</body>
+</html>
