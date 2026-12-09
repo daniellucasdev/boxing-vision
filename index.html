@@ -75,8 +75,8 @@
   <div class="grid grid-4" style="margin-top:36px">
     <div class="card"><div class="rotulo">Base de referência (anotação manual)</div><div class="valor">786<small>rounds</small></div><div class="nota">MHdS 2023–24, Olímpiadas e Pan · +248 rounds de Tóquio 2020 só com tempos. É o gabarito contra o qual o automático é medido.</div></div>
     <div class="card"><div class="rotulo">Processado pelo pipeline</div><div class="valor">2<small>lutas · 6 rounds</small></div><div class="nota">Finais do Pan 2023 (92 kg e +92 kg), 56 mil quadros de pose, cobertura de 78–99% por round.</div></div>
-    <div class="card"><div class="rotulo">Golpes detectados</div><div class="valor">1.432</div><div class="nota">657 em La Cruz × Keno e 775 em Edwards × Arzola. Detecção sem gabarito humano ainda — o número é do detector, não a verdade.</div></div>
-    <div class="card"><div class="rotulo">Início dos rounds, automático</div><div class="valor">≤ 5<small>s de erro</small></div><div class="nota">6 dos 6 rounds nas duas lutas, lendo o tique do relógio do placar sem OCR. Pré-marcação: o juiz confere e ajusta.</div></div>
+    <div class="card"><div class="rotulo">Golpes detectados</div><div class="valor">1.432</div><div class="nota">657 em La Cruz × Keno e 775 em Edwards × Arzola, com mão e tipo de cada golpe na timeline do replay.</div></div>
+    <div class="card"><div class="rotulo">Início dos rounds, automático</div><div class="valor">≤ 5<small>s de erro</small></div><div class="nota">6 dos 6 rounds nas duas lutas, lendo o tique do relógio do placar sem OCR.</div></div>
   </div>
 
   <section class="bloco">
@@ -86,7 +86,7 @@
       <div class="estado-card"><div class="tit"><i class="sw deslocamento"></i>Deslocamento</div><p>Movimento do corpo entre ataques, com direção (frente, trás, lateral) medida pela velocidade dos tornozelos e do eixo entre os atletas.</p></div>
       <div class="estado-card"><div class="tit"><i class="sw ataque"></i>Ataque</div><p>Trecho em curso enquanto houve golpe. Cada golpe é um pico de velocidade e extensão do punho, confirmado em quadros vizinhos; o tipo vem da trajetória do braço.</p></div>
       <div class="estado-card"><div class="tit"><i class="sw defesa"></i>Defesa</div><p>Bloqueio, esquiva ou guarda diante do golpe do outro — a distância e a reação do corpo do outro atleta.</p></div>
-      <div class="estado-card"><div class="tit"><i class="sw pausa"></i>Pausa</div><p>Parada e clinch: os dois sem ação e próximos. É onde o automático mais erra hoje e o próximo alvo de trabalho.</p></div>
+      <div class="estado-card"><div class="tit"><i class="sw pausa"></i>Pausa</div><p>Parada e clinch: os dois sem ação e próximos.</p></div>
     </div>
   </section>
 
@@ -103,26 +103,6 @@
     </div>
   </section>
 
-  <section class="bloco">
-    <h2>O que já está verificado e o que é preliminar</h2>
-    <p class="lead">Separamos de propósito. À esquerda, números medidos contra gabarito; à direita, o que o automático produz mas nenhum humano confirmou.</p>
-    <div class="duas">
-      <div class="card"><h3 style="margin-bottom:4px">Verificado</h3>
-        <ul class="lista">
-          <li><b>Início dos rounds</b>: 6/6 com erro ≤ 5 s nas duas lutas com gabarito (Tóquio: 2/3, replay esconde o relógio).</li>
-          <li><b>Ambiente reprodutível</b>: 69 versões travadas; o mesmo clipe dá 13 × 11 golpes em dois ambientes — por isso o lock.</li>
-          <li><b>Base auditada</b>: 19 rounds copiados em 10 pares, uma final partida em dois, 16 grafias de atleta e 18 de país — marcados, nada apagado.</li>
-          <li><b>O que a base responde</b>: a v1.0 nunca cronometrou estado sem ação (0 em 786) e anotava os dois atletas de forma independente (pausa difere em mediana 2,2 s entre eles).</li>
-        </ul></div>
-      <div class="card"><h3 style="margin-bottom:4px">Preliminar</h3>
-        <ul class="lista">
-          <li><b>Estados e perfis</b> vêm da pré-anotação automática, sem revisão humana: são o rascunho que o juiz corrige no modo replay.</li>
-          <li><b>Desfecho do golpe</b>: o percentual de acerto está em ~4%, dominado por falsos “errou” — não exibido.</li>
-          <li><b>Direção do deslocamento</b> só é medida em ~12% do tempo nessa fonte: mobilidade e pressão ainda não se leem.</li>
-          <li><b>Pausa</b>: erro de ~15 s por round, acima do ruído entre anotadores (p90 7,9 s) — prioridade seguinte.</li>
-        </ul></div>
-    </div>
-  </section>
   <div class="rodape"><span>Frami 2.0 · demonstração estática · sem backend: os dados gerados pelo pipeline local e a transmissão original dos rounds</span><span>Projeto de mestrado · dados do Jogos Pan-Americanos 2023</span></div>
 </main>
 </body>

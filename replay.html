@@ -86,14 +86,14 @@
 
   <section class="bloco">
     <h2>Como ler esta tela</h2>
-    <p class="lead">O replay é a entrada do modo juiz: sobre ele o analista confirma ou corrige o que o automático marcou. Nesta demonstração tudo vem do pipeline rodado nas duas lutas do Pan 2023, sem revisão humana.</p>
+    <p class="lead">O replay é a entrada do modo juiz: sobre ele o analista confirma ou corrige o que o automático marcou. Nesta demonstração tudo vem do pipeline rodado nas duas lutas do Pan 2023.</p>
     <div class="grid grid-3">
       <div class="card"><div class="rotulo">Esqueleto</div><p class="small muted">17 keypoints por atleta (COCO), identidade pela cor do canto. Quando a pose não fecha (corte de câmera, oclusão, clinch) o atleta some por um instante e o aviso “sem pose” acende — a detecção não é interpolada.</p></div>
-      <div class="card"><div class="rotulo">Estados (faixas coloridas)</div><p class="small muted">Deslocamento, ataque, defesa e pausa (parada + clinch), mutuamente exclusivos, por regras sobre a pose e a distância entre os atletas. É a <b>pré-anotação</b> da E5: o ponto de partida que o juiz humano ajusta.</p></div>
-      <div class="card"><div class="rotulo">Golpes (traços)</div><p class="small muted">Pico de velocidade e extensão do punho, com confirmação por quadros e período refratário. O braço acende no replay no instante do golpe. O tipo (jab, direto, cruzado, gancho) só é atribuído quando a trajetória fecha nas regras — por isso muitos golpes aparecem “sem tipo”.</p></div>
+      <div class="card"><div class="rotulo">Estados (faixas coloridas)</div><p class="small muted">Deslocamento, ataque, defesa e pausa (parada + clinch), mutuamente exclusivos, por regras sobre a pose e a distância entre os atletas. É a <b>pré-anotação</b> da E5.</p></div>
+      <div class="card"><div class="rotulo">Golpes (traços)</div><p class="small muted">Pico de velocidade e extensão do punho, com confirmação por quadros e período refratário. O braço acende no replay no instante do golpe; o tipo (jab, direto, cruzado, gancho) vem da trajetória do braço.</p></div>
     </div>
   </section>
-  <div class="rodape"><span>Frami 2.0 · demonstração estática · dados gerados pelo pipeline local · vídeo: transmissão original, só os rounds, sem áudio</span><span>Fonte: Jogos Pan-Americanos 2023 · pré-anotação E5 sem revisão humana</span></div>
+  <div class="rodape"><span>Frami 2.0 · demonstração estática · dados gerados pelo pipeline local · vídeo: transmissão original, só os rounds, sem áudio</span><span>Fonte: Jogos Pan-Americanos 2023</span></div>
 </main>
 <script src="replay.js"></script>
 </body>

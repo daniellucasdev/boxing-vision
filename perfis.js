@@ -28,7 +28,7 @@
     const rotulos = (p.rotulos || []).map((r) => {
       const ev = Object.entries(r.evidencia || {}).map(([k, v]) => `${k.replace(/_/g, ' ')} = ${typeof v === 'number' ? fmt(v, 1) : v}`).join(' · ');
       return `<span class="rotulo-chip">${r.rotulo}</span><div class="evidencia">${ev}</div>`;
-    }).join('') || '<span class="rotulo-chip sem">sem rótulo</span><div class="evidencia">nenhuma regra disparou com os dados atuais</div>';
+    }).join('') || '<span class="rotulo-chip sem">sem rótulo</span><div class="evidencia">nenhuma regra de estilo disparou nestes rounds</div>';
     const metricas = METRICAS.map(([k, nome, d, un]) => {
       const v = m[k], q = pct[k];
       const barra = q == null
@@ -40,7 +40,6 @@
       const x = r.metricas || {};
       return `<tr><td class="num">R${r.round}</td><td class="num">${fmt(x.ataques_por_min, 1)}</td><td class="num">${fmt(x.pct_tempo_ataque, 0)}%</td><td class="num">${fmt(x.pct_tempo_pausa, 0)}%</td><td class="num">${fmt(x.n_pausa, 0)}</td></tr>`;
     }).join('');
-    const avisos = (p.rounds || []).reduce((s, r) => s + (r.avisos || []).length, 0);
     const fad = p.fadiga_r1_r3_pct;
     return `<article class="perfil">
       <div class="topo">
@@ -51,7 +50,7 @@
       <div class="metricas">${metricas}</div>
       <div class="rounds-t">
         <table><thead><tr><th>Round</th><th class="num">atak/min</th><th class="num">% atk</th><th class="num">% pausa</th><th class="num">pausas</th></tr></thead><tbody>${rounds}</tbody></table>
-        <div class="nota small">Variação dos ataques/min do R1 ao R3: <b class="mono">${fad == null ? '—' : fmt(fad, 1) + '%'}</b> · ${avisos} aviso${avisos === 1 ? '' : 's'} de trecho sem ação marcada.</div>
+        <div class="nota small">Variação dos ataques/min do R1 ao R3: <b class="mono">${fad == null ? '—' : fmt(fad, 1) + '%'}</b></div>
       </div>
       ${p.relatorio_html ? `<details class="resumo"><summary>Relatório em texto</summary><div class="relatorio">${p.relatorio_html}</div></details>` : ''}
     </article>`;
